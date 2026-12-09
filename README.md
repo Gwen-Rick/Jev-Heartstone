@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="#快速开始"><strong>快速开始</strong></a> &nbsp;·&nbsp;
-  <a href="docs/demo.mp4">观看对战实录</a> &nbsp;·&nbsp;
+  <a href="#对战演示">对战演示</a> &nbsp;·&nbsp;
   <a href="docs/CLI.md">命令行手册</a>
 </p>
 
@@ -50,14 +50,9 @@ uv run --locked python main.py
 
 ## 对战演示
 
-31 秒实录展示了桌宠提示出牌、随从攻击以及回合结束。 [打开 MP4](docs/demo.mp4)
+[![DeepSeek 桌宠通过气泡提示出牌和随从攻击，随后结束回合](docs/demo-preview.webp)](docs/demo.mp4)
 
-<details>
-<summary>展开画面预览</summary>
-
-[![桌宠气泡与炉石对战画面](docs/demo-preview.webp)](docs/demo.mp4)
-
-</details>
+[观看完整 31 秒实录（MP4）](docs/demo.mp4)
 
 ## 操作与排查
 
