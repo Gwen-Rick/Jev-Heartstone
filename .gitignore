@@ -1,0 +1,28 @@
+# Local credentials and machine settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+/ui_config.json
+/ui_config.json.*
+
+# Match history, diagnostics and local captures
+/log/
+/logs/
+/ui_log_last.txt
+/docs/game.png
+/docs/web.png
+/docs/superpowers/
+
+# Python dependencies and build output
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+/build/
+/dist/

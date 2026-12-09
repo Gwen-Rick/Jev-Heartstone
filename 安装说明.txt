@@ -1,0 +1,18 @@
+Deepseek-Jev-Heartstone 安装说明
+
+适用：Windows 10/11、炉石传说、64 位 Python 3.12。
+
+1. 安装 uv，在项目目录执行 uv sync --locked。
+2. 打开炉石传说。推荐窗口化客户区 1920×1080。
+3. 用管理员 PowerShell 在项目目录运行：
+      uv run --locked python main.py
+4. 右键桌面左下角的桌宠，在「设置」里填入 DeepSeek API 密钥并点击「保存密钥」。
+5. 在同一窗口填写 BattleTag（含 #编号）
+   和炉石 Logs 目录。
+6. 点击「准备对战」，在炉石里选好套牌，再点击「开始对战」。
+   对战时按 Ctrl+Alt+D 打开桌宠菜单，按 Ctrl+Q 急停，或按 Ctrl+Alt+Q 退出桌宠。
+
+炉石窗口按钮或段位识别有误时，在桌宠菜单打开「校准炉石窗口」。
+命令行诊断：uv run python hsctl.py --json doctor
+
+更多说明见 README.md 和 docs/guide.html。

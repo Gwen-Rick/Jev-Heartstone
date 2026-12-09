@@ -1,0 +1,112 @@
+"""Application contracts and deterministic runtime controls."""
+
+from .dto import (
+    ConfigSnapshot,
+    DispatchResult,
+    DispatchStatus,
+    ExecutionRecord,
+    ExecutionStatus,
+    GameObservation,
+    JournalAppendResult,
+    LobbyPhase,
+    LobbyState,
+    RecommendationMode,
+    RecommendationObservation,
+)
+from .recommendation import AdaptedAction, RecommendationContext
+from .recommendation_ports import CardSemanticsPort, RecommendationAdapterPort
+from .ports import (
+    ActionDispatchPort,
+    ArtifactStorePort,
+    CardCatalogPort,
+    ConfigRepositoryPort,
+    GameStateSourcePort,
+    LobbyStatePort,
+    RecommendationSourcePort,
+    RunJournalPort,
+)
+from .runtime import (
+    ActionGate,
+    ActionLease,
+    ActionLeaseError,
+    ActionLeaseHeld,
+    NoActiveLease,
+    OperationCancelled,
+    RunContext,
+    RuntimeControlError,
+    StaleActionLease,
+    StopToken,
+    WrongLeaseOwner,
+)
+
+from .use_cases.finish_battle import (
+    FinishBattleCommand,
+    FinishBattleResult,
+    FinishBattleStatus,
+    FinishBattleUseCase,
+)
+from .use_cases.one_game import (
+    OneGameCommand,
+    OneGameResult,
+    OneGameStatus,
+    OneGameUseCase,
+)
+from .use_cases.turn import (
+    PlayTurnCommand,
+    PlayTurnResult,
+    PlayTurnStatus,
+    PlayTurnUseCase,
+)
+from .use_cases.turn_intent import TurnIntentError, TurnIntentParser, parse_turn_intent
+
+__all__ = [
+    "FinishBattleCommand",
+    "FinishBattleResult",
+    "FinishBattleStatus",
+    "FinishBattleUseCase",
+    "ActionDispatchPort",
+    "AdaptedAction",
+    "ActionGate",
+    "ActionLease",
+    "ActionLeaseError",
+    "ActionLeaseHeld",
+    "ArtifactStorePort",
+    "CardCatalogPort",
+    "CardSemanticsPort",
+    "ConfigRepositoryPort",
+    "ConfigSnapshot",
+    "DispatchResult",
+    "DispatchStatus",
+    "ExecutionRecord",
+    "ExecutionStatus",
+    "GameObservation",
+    "GameStateSourcePort",
+    "JournalAppendResult",
+    "LobbyPhase",
+    "LobbyState",
+    "LobbyStatePort",
+    "NoActiveLease",
+    "OneGameCommand",
+    "OneGameResult",
+    "OneGameStatus",
+    "OneGameUseCase",
+    "OperationCancelled",
+    "RecommendationMode",
+    "RecommendationObservation",
+    "RecommendationAdapterPort",
+    "RecommendationContext",
+    "RecommendationSourcePort",
+    "RunContext",
+    "RunJournalPort",
+    "RuntimeControlError",
+    "StaleActionLease",
+    "StopToken",
+    "WrongLeaseOwner",
+    "PlayTurnCommand",
+    "PlayTurnResult",
+    "PlayTurnStatus",
+    "PlayTurnUseCase",
+    "TurnIntentError",
+    "TurnIntentParser",
+    "parse_turn_intent",
+]

@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepseek-Jev-Heartstone · 对战诊断</title>
+<link rel="icon" href="/deepseek-sailor-idle.webp" type="image/webp">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f2f6fc;
+  --panel:#fff;
+  --panel2:#f8faff;
+  --border:#dae4f3;
+  --border-soft:#e6edf7;
+  --text:#12254b;
+  --muted:#526583;
+  --blue:#315ce8;
+  --blue-dark:#2347c3;
+  --green:#08785d;
+  --red:#bb3c50;
+  --amber:#88600d;
+  --radius:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif}
+h1,h2,p{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:var(--blue-dark);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #6591ff;outline-offset:3px}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+.header{background:#fff;border-bottom:1px solid var(--border-soft)}
+.header-inner,.container{max-width:1248px;width:calc(100% - 80px);margin:auto}
+.header-inner{min-height:69px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:11px;color:var(--text);font-size:16px;font-weight:760;letter-spacing:-.025em;white-space:nowrap}
+.brand:hover{text-decoration:none}
+.logo-icon{width:37px;height:37px;border-radius:11px;background:#e8efff;display:grid;place-items:center;overflow:hidden}
+.logo-icon img{width:42px;height:32px;object-fit:contain}
+.nav,.header-right{display:flex;align-items:center;gap:24px}
+.nav a{color:var(--muted);font-size:13px;font-weight:650;padding:6px 1px}
+.header-right{gap:12px}
+.ver-chip{font:12px Consolas,monospace;color:var(--muted);white-space:nowrap}
+.repo-link{display:inline-flex;align-items:center;gap:7px;color:var(--text);font-size:12px;font-weight:650;border:1px solid var(--border);border-radius:9px;padding:6px 9px}
+.repo-link .icon{width:15px;height:15px}
+.container{padding:31px 0 20px}
+.card{border:1px solid var(--border);background:var(--panel);box-shadow:0 5px 16px #29477906}
+.pill{display:flex;align-items:center;gap:8px}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:#7388aa;flex:none}
+.pill.waiting .dot,.pill.starting .dot{background:var(--blue)}
+.pill.playing .dot,.pill.finished .dot{background:var(--green)}
+.pill.stopping .dot{background:#c2851d}
+.subrow{display:flex;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:5px}
+.card{min-width:0;border-radius:var(--radius);padding:19px}
+.card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px;font-size:17px;font-weight:740}
+.card-heading{display:flex;align-items:center;gap:10px}
+.section-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:#eff4ff;color:var(--blue-dark)}
+.section-icon .icon{width:17px;height:17px}
+.card-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.config-card .card-title{margin-bottom:16px}
+.field{display:block;min-width:0;margin-bottom:13px}
+.field-label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}
+.field-hint,.hint-line{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:6px;overflow-wrap:anywhere}
+#deepseekCredentialHint[hidden]{display:none}
+.field-hint.ok{color:var(--green)}
+.field-hint.bad{color:var(--red)}
+input[type=text],input[type=datetime-local],input[type=number],select{width:100%;min-width:0;padding:8px 10px;background:#fbfdff;border:1px solid var(--border);border-radius:9px;color:var(--text);min-height:37px}
+input::placeholder{color:#647598}
+input[type=checkbox]{accent-color:var(--blue);vertical-align:middle;width:15px;height:15px;margin:0 4px 0 0}
+input:disabled,select:disabled{opacity:.6;cursor:not-allowed}
+.input-row{display:flex;align-items:flex-start;gap:8px}
+.input-row>input{flex:1;min-width:0}
+.input-row>.field{flex:1}
+.log-field{margin-bottom:8px}
+.config-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-top:1px solid var(--border-soft);margin-top:14px;padding-top:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:#fff;border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13px;font-weight:650;padding:8px 12px;cursor:pointer;white-space:nowrap;transition:background .18s,border-color .18s,box-shadow .18s}
+.btn .icon{width:15px;height:15px}
+.btn:hover:not(:disabled),.btn[aria-pressed=true]{background:#edf3ff;border-color:#b8caf2}
+.btn:disabled{color:#64769a;background:#edf2fa;box-shadow:none;cursor:not-allowed}
+.btn-primary{color:#fff;background:var(--blue);border-color:var(--blue);box-shadow:0 4px 8px #315ce829}
+.btn-primary:hover:not(:disabled){background:var(--blue-dark);border-color:var(--blue-dark)}
+.btn-danger{color:#a52943;border-color:#edc4cd}
+.btn-danger:hover:not(:disabled){background:#fff0f4;border-color:#de9ead}
+.btn-warn{color:#7c5500;border-color:#e9d8b0}
+.btn-big{padding:10px 15px;font-size:14px}
+.btn-small{padding:5px 9px;font-size:12px}
+.btn-row,.action-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.countdown-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.chip{display:inline-flex;border-radius:999px;background:#eaf2ff;color:var(--blue-dark);font-size:11px;font-weight:650;padding:3px 8px;white-space:nowrap}
+.chip.amber{background:#fff5df;color:var(--amber)}
+.banner{border-radius:12px;border:1px solid;display:flex;gap:9px;margin:0 0 10px;padding:10px 13px;font-size:13px}
+.banner-warn{background:#fff8e9;border-color:#efdfbc;color:#76530f}
+.banner-ok{background:#e9f8f3;border-color:#caeade;color:#0b634e}
+.banner-err{background:#fff0f3;border-color:#f3d3db;color:#a42940}
+.log-card{padding-bottom:15px}
+.log-box{height:267px;overflow-y:auto;border-radius:12px;background:#111e39;border:1px solid #13203b;padding:10px 12px;color:#e3ebff;font:12px/1.7 Consolas,"Microsoft YaHei",monospace;scrollbar-width:thin}
+.log-box:empty::before{content:"等待运行日志…";color:#a0b1d0}
+.log-line{display:flex;gap:8px;align-items:baseline}
+.log-time{color:#a0b1d0;flex:none}
+.log-level{width:43px;text-align:center;border-radius:4px;font-size:10px;font-weight:700;flex:none;background:#263753;color:#c7d7f2}
+.log-msg{color:#e0e9fb;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+.log-error .log-level{background:#4c2b43;color:#ffbaca}
+.log-warn .log-level{background:#493c40;color:#ffdb9c}
+.log-sys .log-level{background:#2a3e70;color:#b5ccff}
+.log-info .log-level{background:#1c414a;color:#bbf2df}
+.log-footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;padding-top:9px}
+.autoscroll{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);font-weight:400;cursor:pointer}
+.settings{margin-top:19px}
+.settings summary,.option summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;font-weight:700}
+.settings summary::-webkit-details-marker{display:none}
+.settings summary::after,.option summary::after{content:"";width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-left:auto;margin-right:5px}
+.settings[open]>summary::after,.option[open]>summary::after{transform:rotate(225deg)}
+.settings>summary{font-size:15px}
+.settings-caption{font-size:12px;color:var(--muted);font-weight:400}
+.settings-content{display:grid;gap:8px;margin-top:15px}
+.option{border:1px solid var(--border);border-radius:12px;background:var(--panel2);min-width:0}
+.option>summary{padding:10px 12px;font-size:13px}
+.option-body{padding:0 12px 13px}
+.option .input-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));column-gap:12px;row-gap:0}
+.check-list{display:grid;gap:6px;margin:8px 0}
+.check-item{display:grid;grid-template-columns:20px minmax(105px,190px) minmax(0,1fr);gap:6px;align-items:baseline;background:#fff;border:1px solid var(--border-soft);border-left:3px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12px}
+.check-item.ok{border-left-color:var(--green)}
+.check-item.warn{border-left-color:var(--amber)}
+.check-item.bad{border-left-color:var(--red)}
+.check-label{font-weight:650}
+.check-detail{color:var(--muted);overflow-wrap:anywhere}
+.check-hint{grid-column:2 / -1;color:var(--amber)}
+.check-item.bad .check-hint{color:var(--red)}
+#toasts{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.toast{background:#fff;border:1px solid var(--border);border-left:4px solid var(--blue);padding:10px 14px;border-radius:10px;font-size:13px;max-width:min(340px,calc(100vw - 32px));box-shadow:0 9px 27px #1f3b7240;transition:opacity .22s}
+.toast.ok{border-left-color:var(--green)}
+.toast.error{border-left-color:var(--red)}
+.toast.warn{border-left-color:var(--amber)}
+.toast.out{opacity:0}
+.footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;padding:21px 2px 10px}
+@media(max-width:1030px){
+  .header-inner,.container{width:calc(100% - 48px)}
+  .hero{padding-left:29px}
+  .hero-art{right:1%}
+  .stat{gap:9px;padding:13px}
+  .stat-icon{width:32px;height:32px}
+}
+@media(max-width:820px){
+  .hero-art{width:clamp(220px,35vw,300px);right:2%}
+  .nav{display:none}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workspace{grid-template-columns:1fr}
+}
+@media(max-width:610px){
+  .header-inner,.container{width:calc(100% - 28px)}
+  .header-inner{min-height:59px;gap:9px}
+  .header-right{gap:6px}
+  .brand{font-size:14px;gap:7px}
+  .logo-icon{width:31px;height:31px}
+  .logo-icon img{width:34px;height:26px}
+  .repo-link{padding:6px}
+  .repo-link span{display:none}
+  .container{padding-top:16px}
+  .hero{padding:21px 16px;display:block;border-radius:21px;min-height:0}
+  .hero h1{font-size:clamp(33px,9.5vw,47px)}
+  .hero-description{font-size:13px;max-width:26ch}
+  .hero-art{position:relative;width:min(230px,75%);height:auto;inset:auto;transform:none;aspect-ratio:3/2;margin:4px auto 7px}
+  .hero-art::before{width:71%}
+  .hero-art::after{width:83%}
+  .hero-art img{max-width:100%;object-fit:contain}
+  .hero-kicker{vertical-align:top}
+  .hero-actions{margin-top:9px}
+  .metrics{gap:8px;margin:13px 0}
+  .stat{padding:9px 8px;gap:7px;border-radius:12px}
+  .stat-icon{width:27px;height:27px;border-radius:7px}
+  .stat-icon .icon{width:15px;height:15px}
+  .stat-value{font-size:21px}
+  .stat-value.state{font-size:14px}
+  .workspace{gap:12px}
+  .card{padding:13px;border-radius:16px}
+  .log-box{height:222px;padding:8px}
+  .settings-caption{display:none}
+  .check-item{grid-template-columns:18px minmax(0,1fr)}
+  .check-detail,.check-hint{grid-column:2}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+.surrender-decks{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.sdeck{background:var(--panel2);border:1px solid var(--border-soft);border-radius:12px;padding:12px 14px}
+.sdeck.bad{border-color:var(--red)}
+.sdeck.collapsed{padding:10px 14px}
+.sdeck-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0}
+.sdeck.collapsed .sdeck-head{margin-bottom:0}
+.sdeck-toggle{width:24px;height:24px;flex:none;padding:0;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:7px;cursor:pointer;font-size:12px;line-height:1}
+.sdeck-toggle:hover{color:var(--blue-dark);border-color:var(--blue-dark)}
+.sdeck-title{font-size:13.5px;font-weight:700;color:var(--blue-dark);flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdeck-summary{display:none;flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sdeck.collapsed .sdeck-summary{display:block}
+.sdeck-hit{flex:none;font-size:12px;font-weight:700;color:var(--red)}
+.sdeck-body{min-width:0}
+.sdeck.collapsed .sdeck-body{display:none}
+.sdeck-row{display:flex;gap:10px;flex-wrap:wrap}
+.sdeck-row .field{margin-bottom:8px}
+.sdeck-row .field.grow{flex:1;min-width:min(200px,100%)}
+.sdeck-empty{color:var(--muted);font-size:12.5px;padding:6px 2px}
+/* 逻辑组：且 / 或 / 非（可任意层嵌套） */
+.sgroup{border:1px solid var(--border-soft);border-radius:10px;padding:8px;background:#fff}
+.sgroup[data-depth="0"]{border:none;background:transparent;padding:0}
+.sgroup-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.sgroup-op{padding:6px 8px;font-size:12.5px}
+.sgroup-tip{font-size:11.5px;color:var(--amber)}
+.sgroup-spacer{flex:1}
+/* 注意：不能给 .sgroup-body 加 overflow:hidden，否则卡名候选浮层会被裁掉 */
+.sgroup-body{display:flex;flex-direction:column;gap:8px;padding-left:12px;margin-left:4px;border-left:2px solid #d0dffb}
+.scond{display:grid;grid-template-columns:186px minmax(160px,1fr) 168px 30px;gap:8px;align-items:center;background:#fff;border:1px solid var(--border-soft);border-radius:10px;padding:8px}
+@media (max-width:860px){.scond{grid-template-columns:1fr;gap:6px}}
+.scond.unsupported{grid-template-columns:52px minmax(0,1fr) auto 30px}
+.scond-badge{font-size:11px;font-weight:700;color:var(--amber);border:1px solid #e9d8b0;border-radius:6px;padding:2px 6px;text-align:center}
+.scond-raw{font-family:Consolas,monospace;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scond-note{font-size:11.5px;color:var(--muted)}
+.scond-multi{font-size:11px;color:var(--amber);white-space:nowrap;flex:none}
+.scond select,.scond input{padding:7px 9px;font-size:13px}
+.scond-type{width:100%}
+.scard-wrap{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
+.scard-wrap input{flex:1;min-width:0}
+.scond-id{font-family:Consolas,monospace;font-size:11.5px;color:var(--muted);white-space:nowrap;flex:none}
+.scond-id.hit{color:var(--green)}
+.scond-id.miss{color:var(--amber)}
+.scond-turn{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap}
+.scond-turn input{width:54px;padding:6px 7px}
+.scond-del{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;width:28px;height:28px;line-height:1;cursor:pointer;font-size:15px}
+.scond-del:hover{color:var(--red);border-color:var(--red)}
+.scard-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:10px;max-height:232px;overflow-y:auto;z-index:40;box-shadow:0 14px 34px #213a702a;display:none}
+.scard-menu.open{display:block}
+.scard-item{padding:7px 10px;font-size:12.8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:1px solid var(--border-soft)}
+.scard-item:last-child{border-bottom:none}
+.scard-item:hover,.scard-item.active{background:#eaf0ff}
+.scard-item .cname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard-item .cid{font-family:Consolas,monospace;color:var(--muted);font-size:11px;flex:none}
+.scard-empty,.scard-loading{padding:8px 10px;font-size:12.5px;color:var(--muted)}
+.surrender-json{margin:10px 0}
+.surrender-json textarea{width:100%;min-height:200px;background:#fff;border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:Consolas,monospace;font-size:12.5px;padding:10px;line-height:1.55;resize:vertical}
+.surrender-status{font-size:12.5px;line-height:1.7;color:var(--text);margin-top:10px}
+.surrender-status .sd{display:block;color:var(--muted)}
+.surrender-status .ok{color:var(--green)}
+.surrender-status .no{color:var(--muted)}
+.surrender-status .fire{color:var(--red);font-weight:700}
+@media(max-width:610px){
+  .scond.unsupported{grid-template-columns:minmax(0,1fr) 30px}
+  .scond-raw{grid-row:2}
+}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -34%,#e2edff 0,transparent 57%) no-repeat,#f8faff}
+.header{background:#ffffffc9}
+.header-inner,.container{width:min(760px,calc(100% - 48px))}
+.header-inner{min-height:58px}
+.brand{font-size:14px;font-weight:680;letter-spacing:normal}
+.brand .icon{width:16px;height:16px;color:var(--blue)}
+.header-right{gap:18px}
+#stState{color:var(--muted);font-size:12px}
+.pill .dot{width:6px;height:6px}
+.container{padding:clamp(33px,8vh,76px) 0 48px}
+.decision-panel{--speaker-width:225px;display:grid;grid-template-columns:var(--speaker-width) minmax(0,1fr);gap:25px;align-items:center;min-height:295px}
+.chibi-stage{position:relative;display:grid;place-items:center;min-width:0;isolation:isolate;align-self:end}
+.chibi-stage::before{content:"";position:absolute;z-index:-1;width:85%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e0eaff,#eaf1ff 60%,#edf3ff60 80%);bottom:11%}
+.chibi-stage::after{content:"";position:absolute;z-index:-1;width:73%;height:10%;bottom:0;border-radius:50%;background:#637fc820;filter:blur(9px)}
+.chibi-stage img{display:block;width:100%;height:291px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 7px 6px #4663a920)}
+#petIdle{animation:pet-float 4.4s ease-in-out infinite}
+@keyframes pet-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.speech-bubble{min-width:0;position:relative;align-self:start;margin-top:48px;padding:25px 27px 28px;border:1px solid #d9e5fa;border-radius:24px;background:#fff;box-shadow:0 14px 42px #2a488912}
+.speech-bubble:not([hidden]){animation:bubble-pop .22s ease-out both;transform-origin:left 48px}
+@keyframes bubble-pop{from{opacity:0;transform:translateX(-4px) scale(.97)}to{opacity:1;transform:none}}
+.chibi-stage img[hidden],.speech-bubble[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){#petIdle,.speech-bubble:not([hidden]){animation:none}}
+.speech-bubble::before{content:"";position:absolute;top:40px;left:-9px;width:15px;height:15px;background:#fff;border-left:1px solid #d9e5fa;border-bottom:1px solid #d9e5fa;border-bottom-left-radius:3px;transform:rotate(45deg)}
+.decision-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.decision-heading h1{font-size:15px;font-weight:760;letter-spacing:-.03em;color:#294eab}
+.decision-heading time{color:#657895;font-size:11px;font-variant-numeric:tabular-nums}
+.decision-text{margin-top:12px;color:#1b2d4b;font-size:clamp(22px,3.6vw,30px);font-weight:630;line-height:1.52;overflow-wrap:anywhere}
+.command-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:9px 0 33px 250px}
+.command-row .btn{padding:7px 11px;font-size:12px;font-weight:600}
+.command-row .btn:disabled{opacity:.56;background:transparent;box-shadow:none}
+.command-row .stop-button:not(:disabled){color:var(--red)}
+.stop-shortcut{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+kbd{font:11px Consolas,monospace;border:1px solid var(--border);background:white;border-radius:5px;padding:2px 4px}
+.quiet-drawer,.container>.settings{border-radius:13px;margin:7px 0 0;box-shadow:none}
+.quiet-drawer summary,.container>.settings>summary{font-weight:625;font-size:13px;color:#415573}
+.quiet-drawer summary .icon{width:15px;height:15px;color:#6484bf}
+.quiet-drawer-body{padding:2px 16px 16px;min-width:0}
+.record-stats{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 9px;color:var(--muted)}
+#live-logs .log-box{height:205px;margin-top:9px}
+@media(max-width:560px){
+  .header-inner,.container{width:calc(100% - 34px)}
+  .ver-chip{display:none}
+  .container{padding-top:39px}
+  .decision-panel{--speaker-width:clamp(85px,30vw,138px);gap:12px;min-height:151px}
+  .chibi-stage img{height:clamp(135px,39vw,178px)}
+  .speech-bubble{margin-top:9px;padding:13px 13px 16px;border-radius:17px}
+  .speech-bubble::before{top:29px;left:-6px;width:10px;height:10px}
+  .decision-text{margin-top:6px;font-size:18px}
+  .command-row{margin:13px 0 24px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l12-7L8 5Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-7 4 14 3-7h5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v7a4 4 0 0 1-8 0V4Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 3v4m-4 1h8"/></symbol>
+  <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 19h16M7 15v-3m5 3V9m5 6V5"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m9 0h5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m12-6v4a2 2 0 0 1-2 2h-4m-3-13v8m-4-4h8"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5m6-10 5 5-5 5"/></symbol>
+</svg>
+<header class="header">
+  <div class="header-inner">
+    <a class="brand" href="#overview"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>炉石对战助手</a>
+    <div class="header-right">
+      <div id="statusPill" class="pill idle" role="status"><span class="dot"></span><span id="stState">连接中…</span></div>
+      <div id="appVersion" class="ver-chip" title="当前控制台版本">v—</div>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="overview">
+  <section class="decision-panel" aria-label="DeepSeek 对战建议">
+    <div class="chibi-stage">
+      <img id="petIdle" src="/deepseek-sailor-idle.webp" alt="水手服 DeepSeek，待机" width="576" height="720" fetchpriority="high">
+      <img id="petSpeaking" src="/deepseek-sailor-speaking.webp" alt="水手服 DeepSeek，指牌" width="576" height="720" hidden>
+    </div>
+    <div class="speech-bubble" id="speechBubble" hidden>
+      <div class="decision-heading">
+        <h1 id="decisionTitle">DeepSeek</h1>
+        <time id="decisionTime"></time>
+      </div>
+      <p class="decision-text" id="decisionText" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="command-row" aria-label="对战控制">
+    <button id="btnStart" class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg><span id="startLabel">连接中…</span></button>
+    <button id="btnAfterGame" class="btn btn-ghost" type="button" disabled>本局后停止</button>
+    <button id="btnStopNow" class="btn btn-ghost stop-button" type="button" disabled>立即停止</button>
+    <span class="stop-shortcut"><kbd>Ctrl</kbd> + <kbd>Q</kbd></span>
+  </div>
+
+  <div id="banners"></div>
+  <div class="countdown-row" id="countdownRow" style="display:none">
+    <span class="chip" id="chipStart">距开始 --</span>
+    <span class="chip amber" id="chipEnd">距结束 --</span>
+  </div>
+
+  <details class="card settings quiet-drawer" id="configuration">
+    <summary><svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>基础设置</summary>
+    <div class="quiet-drawer-body">
+      <label class="field" for="inpName">
+        <span class="field-label">战网昵称</span>
+        <input id="inpName" type="text" placeholder="PlayerExample#0000" aria-describedby="nameMatch" disabled>
+      </label>
+      <div class="field log-field">
+        <label class="field-label" for="inpLog">炉石日志目录</label>
+        <div class="input-row">
+          <input id="inpLog" type="text" placeholder="D:\Hearthstone\Logs" aria-describedby="logHint" disabled>
+          <button id="btnCheckLog" class="btn btn-ghost" type="button" disabled>检测</button>
+        </div>
+        <div class="field-hint" id="logHint" role="status">编辑后自动保存。</div>
+      </div>
+      <div class="hint-line" id="nameMatch">请输入与游戏日志一致的完整昵称及 #编号。</div>
+      <p class="hint-line" id="deepseekCredentialHint" hidden>请在桌宠设置中保存 DeepSeek API 密钥，或设置 DEEPSEEK_API_KEY。</p>
+      <div class="config-tools">
+        <button id="btnCalibrate" class="btn btn-ghost btn-small" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-scan"></use></svg>校准屏幕</button>
+        <button id="btnOverlay" class="btn btn-ghost btn-small" type="button" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>日志浮窗</button>
+      </div>
+      <p class="hint-line">建议炉石客户区为 1920 × 1080。</p>
+    </div>
+  </details>
+  <details class="card settings quiet-drawer" id="live-logs">
+    <summary><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg>运行记录</summary>
+    <div class="quiet-drawer-body">
+      <div class="record-stats">
+        <span>对局 <b id="stGames">0</b></span><span>胜场 <b id="stWins">0</b></span><span>胜率 <b id="stRate">—</b></span>
+        <div class="subrow" id="gameElapsedRow" style="display:none"><span>本局 <b id="stElapsed">0:00</b></span><span id="stopNote"></span></div>
+      </div>
+      <div class="card-actions">
+        <label class="autoscroll"><input type="checkbox" id="chkAutoscroll" checked>自动滚动</label>
+        <button id="btnClearLog" class="btn btn-ghost btn-small" type="button">清空</button>
+      </div>
+      <div id="logBox" class="log-box" aria-label="最新运行日志" tabindex="0"></div>
+      <div class="log-footer"><span>显示最近 500 条</span><time id="clock">--:--:--</time></div>
+    </div>
+  </details>
+
+  <details class="card settings" id="advanced">
+    <summary><svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>高级设置</summary>
+    <div class="settings-content">
+      <details class="option">
+        <summary>定时任务</summary>
+        <div class="option-body">
+          <label class="field">
+            <span class="field-label">开始时间</span>
+            <input id="inpStart" type="datetime-local">
+            <span class="field-hint">不能早于当前时间</span>
+          </label>
+          <label class="field">
+            <span class="field-label">结束时间（可选）</span>
+            <input id="inpEnd" type="datetime-local">
+            <span class="field-hint">到点后打完本局再停止。留空则手动停止。</span>
+          </label>
+          <div class="btn-row">
+            <button id="btnSchedule" class="btn btn-primary" type="button">保存定时任务</button>
+            <button id="btnCancelSched" class="btn btn-ghost" type="button" disabled>取消计划</button>
+          </div>
+        </div>
+      </details>
+      <details class="option">
+        <summary>守护</summary>
+        <div class="option-body">
+          <div class="input-row">
+            <label class="field">
+              <span class="field-label">启用</span>
+              <input id="chkResident" type="checkbox">
+            </label>
+            <label class="field">
+              <span class="field-label">对战模式</span>
+              <select id="selResidentMode">
+                <option value="standard">标准</option>
+                <option value="wild">狂野</option>
+                <option value="casual">休闲</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">卡组序号（可空，1-9）</span>
+              <input id="inpResidentDeck" type="number" min="1" max="9" step="1" placeholder="不自动选">
+            </label>
+            <label class="field">
+              <span class="field-label">提前告警（秒，0=关）</span>
+              <input id="inpResidentWarn" type="number" min="0" max="3600" step="10" placeholder="120">
+            </label>
+            <label class="field">
+              <span class="field-label">对局中停滞（秒）</span>
+              <input id="inpResidentStaleGame" type="number" min="60" max="3600" step="30">
+            </label>
+            <label class="field">
+              <span class="field-label">其他界面停滞（秒）</span>
+              <input id="inpResidentStaleOther" type="number" min="60" max="3600" step="30">
+            </label>
+            <label class="field">
+              <span class="field-label">最多重启次数（10 分钟内）</span>
+              <input id="inpResidentMax" type="number" min="1" max="20" step="1">
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btnSaveResident" class="btn btn-ghost" type="button">保存设置</button>
+            <button id="btnStartResident" class="btn btn-primary" type="button">开启守护并开始</button>
+          </div>
+          <p class="hint-line">守护可在游戏退出或日志停滞时重启炉石。手动停止会暂停守护。</p>
+          <div class="hint-line" id="residentStatus" style="margin-top:4px;color:var(--text)">守护：等待检测…</div>
+        </div>
+      </details>
+      <details class="option">
+        <summary>段位目标</summary>
+        <div class="option-body">
+          <div class="input-row">
+            <label class="field">
+              <span class="field-label">启用</span>
+              <input id="chkRankStop" type="checkbox">
+            </label>
+            <label class="field">
+              <span class="field-label">判定方式</span>
+              <select id="inpRankMode">
+                <option value="legend">上传说就停</option>
+                <option value="legend_number">指定传说名次</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">传说名次（越大越靠后）</span>
+              <input id="inpRankNumber" type="number" min="1" max="100000" step="1">
+            </label>
+            <label class="field">
+              <span class="field-label">到该名次后</span>
+              <select id="inpRankAction">
+                <option value="stop">达到后停止（上分停止）</option>
+                <option value="keep">控分（不超过该名次）</option>
+              </select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btnSaveRankStop" class="btn btn-warn" type="button">保存段位目标</button>
+          </div>
+          <p class="hint-line">在选择套牌界面读取名次。达到目标可停止对战，也可通过投降维持设定名次。</p>
+          <div class="hint-line" id="rankStopStatus" style="margin-top:4px;color:var(--text)">段位目标：等待自动化运行…</div>
+        </div>
+      </details>
+      <details class="option">
+        <summary>卡组识别投降</summary>
+        <div class="option-body">
+          <div class="card-title">
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer">
+              <input id="chkSurrender" type="checkbox"> 启用
+            </label>
+          </div>
+          <p class="hint-line">匹配对手的卡牌后立即投降。输入中文卡名可从候选列表选取。</p>
+          <div id="surrenderDecks" class="surrender-decks"></div>
+          <div class="btn-row">
+            <button id="btnAddSurrenderDeck" class="btn btn-ghost btn-small" type="button">+ 添加卡组</button>
+            <button id="btnSaveSurrender" class="btn btn-warn" type="button">保存卡组识别</button>
+            <button id="btnToggleSurrenderJson" class="btn btn-ghost btn-small" type="button">高级 JSON</button>
+          </div>
+          <div id="surrenderJsonWrap" class="surrender-json" style="display:none">
+            <textarea id="surrenderJson" spellcheck="false"></textarea>
+            <div class="btn-row">
+              <button id="btnApplySurrenderJson" class="btn btn-ghost btn-small" type="button">把 JSON 载入到表单</button>
+            </div>
+            <div class="hint-line">表单支持多层「且 / 或 / 非」；表单表达不了的字段（如 <code>turn</code>、<code>card_type</code>、<code>at_least</code>）会标成「高级」并原样保留。</div>
+          </div>
+          <div class="surrender-status" id="surrenderStatus">状态：等待自动化运行…</div>
+        </div>
+      </details>
+      <details class="option">
+        <summary>表情互动</summary>
+        <div class="option-body">
+          <div class="input-row">
+            <div class="field">
+              <label class="field-label" for="chkOpeningEmote"><input id="chkOpeningEmote" type="checkbox"> 开局发表情</label>
+              <select id="selOpeningEmote" aria-label="开局表情"><option value="thanks">感谢</option><option value="well_played">称赞</option><option value="greetings">问候</option><option value="wow">惊叹</option><option value="oops">失误</option><option value="threaten">威胁</option></select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="chkReplyEmote"><input id="chkReplyEmote" type="checkbox"> 自动回应表情</label>
+              <select id="selReplyEmote" aria-label="回应表情"><option value="thanks">感谢</option><option value="well_played">称赞</option><option value="greetings">问候</option><option value="wow">惊叹</option><option value="oops">失误</option><option value="threaten">威胁</option></select>
+            </div>
+          </div>
+          <div class="action-row"><button id="btnSaveEmotes" class="btn btn-ghost" type="button">保存表情设置</button></div>
+          <p class="hint-line">开局表情在双方换牌结束 7 秒后发送。回应使用截屏识别，可在「校准屏幕」调整对手表情气泡。</p>
+        </div>
+      </details>
+      <details class="option">
+        <summary>鼠标悬停</summary>
+        <div class="option-body">
+          <div class="input-row">
+            <label class="field">
+              <span class="field-label">启用</span>
+              <input id="chkHumanLike" type="checkbox">
+            </label>
+          </div>
+          <div class="input-row">
+            <label class="field">
+              <span class="field-label">看卡牌（延时期间在手牌区随手停）</span>
+              <input id="chkHlHand" type="checkbox">
+            </label>
+            <label class="field">
+              <span class="field-label">随机延时下限（秒）</span>
+              <input id="inpHlMin" type="number" min="0" max="60" step="0.1">
+            </label>
+            <label class="field">
+              <span class="field-label">随机延时上限（秒）</span>
+              <input id="inpHlMax" type="number" min="0" max="60" step="0.1">
+            </label>
+            <label class="field">
+              <span class="field-label">每处悬停下限（秒）</span>
+              <input id="inpHlHoverMin" type="number" min="0.05" max="30" step="0.05">
+            </label>
+            <label class="field">
+              <span class="field-label">每处悬停上限（秒）</span>
+              <input id="inpHlHoverMax" type="number" min="0.05" max="30" step="0.05">
+            </label>
+          </div>
+          <div class="input-row">
+            <label class="field">
+              <span class="field-label">看随从（对手新随从出现时看一眼）</span>
+              <input id="chkHlMinion" type="checkbox">
+            </label>
+            <label class="field">
+              <span class="field-label">随从悬停下限（秒）</span>
+              <input id="inpHlMinionMin" type="number" min="0.05" max="30" step="0.05">
+            </label>
+            <label class="field">
+              <span class="field-label">随从悬停上限（秒）</span>
+              <input id="inpHlMinionMax" type="number" min="0.05" max="30" step="0.05">
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btnSaveHumanLike" class="btn btn-ghost" type="button">保存活人感</button>
+          </div>
+          <p class="hint-line">调整手牌与随从的随机悬停时间，设置在下一局生效。</p>
+        </div>
+      </details>
+      <details class="option">
+        <summary>操作时序</summary>
+        <div class="option-body">
+          <div class="input-row">
+            <label class="field">
+              <span class="field-label">换牌前等待（秒）</span>
+              <input id="inpReadyDelay" type="number" min="0" max="120" step="0.5">
+              <span class="field-hint">进入换牌阶段后等待</span>
+            </label>
+            <label class="field">
+              <span class="field-label">换牌确认前缓冲（秒）</span>
+              <input id="inpPostOcrDelay" type="number" min="0" max="30" step="0.5">
+              <span class="field-hint">检测到炉石换牌确认按钮后的缓冲</span>
+            </label>
+            <label class="field">
+              <span class="field-label">换牌重试间隔（秒）</span>
+              <input id="inpRetryDelay" type="number" min="0" max="60" step="0.5">
+              <span class="field-hint">换牌尚未完成时的重试间隔</span>
+            </label>
+            <label class="field">
+              <span class="field-label">操作后延时（秒）</span>
+              <input id="inpPostDelay" type="number" min="0" max="10" step="0.25">
+              <span class="field-hint">一次操作到下一次检查的间隔</span>
+            </label>
+            <label class="field">
+              <span class="field-label">抽牌额外延时（秒/张）</span>
+              <input id="inpDrawDelay" type="number" min="0" max="20" step="0.5">
+              <span class="field-hint">回合内抽到牌时每张额外等待；回合开始那 1 张常规抽牌不算</span>
+            </label>
+            <label class="field">
+              <span class="field-label">抉择/发现选目标延时（秒）</span>
+              <input id="inpChoiceTargetDelay" type="number" min="0" max="5" step="0.1">
+              <span class="field-hint">选完选项到点它自带的目标之间的等待（鲍勃「招募随从」这类牌）</span>
+            </label>
+            <label class="field">
+              <span class="field-label">OCR 缩放</span>
+              <input id="inpOcrScale" type="number" min="0.5" max="4" step="0.1">
+              <span class="field-hint">识别精度/速度平衡点</span>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btnSaveDelays" class="btn btn-ghost" type="button">保存延时</button>
+          </div>
+          <div class="hint-line" id="delayHint">当前时序由服务端配置返回，见下方保存后刷新。</div>
+        </div>
+      </details>
+      <details class="option">
+        <summary>校准说明</summary>
+        <div class="option-body">
+          <p class="hint-line">停止自动对战后打开屏幕校准。拖动框移动位置，拖右下角调整大小。<kbd>Tab</kbd> 切换目标，<kbd>S</kbd> 保存，<kbd>Esc</kbd> 退出。</p>
+        </div>
+      </details>
+      <details class="option" id="cardSelfcheck">
+        <summary>环境自检</summary>
+        <div class="option-body">
+          <div class="card-actions">
+            <span id="selfcheckBadge" class="chip">自检中…</span>
+            <button id="btnSelfcheck" class="btn btn-ghost btn-small" type="button">重新自检</button>
+          </div>
+          <div class="hint-line" id="selfcheckSummary">正在验证 Python、依赖、分辨率与缩放…</div>
+          <div id="selfcheckList" class="check-list"></div>
+        </div>
+      </details>
+    </div>
+  </details>
+  <footer class="footer"><span>Deepseek-Jev-Heartstone · GPL-3.0</span><span>仅用于技术研究与交流</span></footer>
+</main>
+<div id="toasts" role="status"></div>
+
+<script>
+"use strict";
+function $(id){ return document.getElementById(id); }
+/* ---------- 基础请求 ---------- */
+function post(path, body){
+  return fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})})
+    .then(function(r){ return r.json(); })
+    .catch(function(e){ return {ok:false, error:"网络错误：" + e.message}; });
+}
+function get(path){
+  return fetch(path)
+    .then(function(r){ return r.json(); })
+    .catch(function(e){ return {ok:false, error:"网络错误：" + e.message}; });
+}
+
+/* ---------- Toast ---------- */
+function toast(msg, kind){
+  var t = document.createElement("div");
+  t.className = "toast " + (kind || "info");
+  t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(function(){ t.classList.add("out"); setTimeout(function(){ t.remove(); }, 450); }, 3800);
+}
+
+/* ---------- 时间工具 ---------- */
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function fmtDur(sec){
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
+}
+function parseLocal(iso){
+  if (!iso) return null;
+  var t = new Date(iso);
+  return isNaN(t.getTime()) ? null : t.getTime();
+}
+function fmtCountdown(targetMs){
+  if (targetMs === null) return "--";
+  var diff = targetMs - Date.now();
+  if (diff <= 0) return "已到点";
+  return fmtDur(diff / 1000);
+}
+
+/* ---------- 全局状态 ---------- */
+var lastStatus = null;
+var logSeq = 0;
+var logFeedReady = false;
+var decisionTimer = null;
+var dirty = {name:false, log:false};
+var launchPending = false;
+var bannerMarkup = "";
+var dirtyDelays = false;
+var dirtyHumanLike = false;
+var dirtyResident = false;
+var dirtyRankStop = false;
+
+var PHASE_INFO = {
+  idle:     {label:"空闲",            cls:"idle"},
+  waiting:  {label:"等待定时启动",     cls:"waiting"},
+  playing:  {label:"自动化运行中",     cls:"playing"},
+  stopping: {label:"本局结束后停止",   cls:"stopping"},
+  finished: {label:"计划已完成",       cls:"finished"}
+};
+
+function esc(s){
+  var map = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+  return String(s).replace(/[&<>"']/g, function(c){ return map[c] || c; });
+}
+
+/* ---------- 渲染 ---------- */
+function renderBanners(s){
+  var box = $("banners");
+  var html = "";
+  if (s.is_admin === false){
+    html += '<div class="banner banner-warn"><span>⚠️</span><div>当前未以<b>管理员权限</b>运行，自动化鼠标/键盘操作可能失效。<br>请关闭本窗口，在<b>管理员命令提示符</b>中运行：<b>python web_ui.py</b></div></div>';
+  }
+  if (s.last_error){
+    html += '<div class="banner banner-err"><span>❌</span><div>' + esc(s.last_error) + '</div></div>';
+  }
+  /* 环境自检没过：依赖/Python 版本/分辨率不对，先修这个再谈出牌 */
+  var sc = s.selfcheck;
+  if (sc && sc.checked && sc.failed > 0){
+    html += '<div class="banner banner-err"><span>🧪</span><div>环境自检发现 <b>' + sc.failed + ' 项问题</b>：' + esc(sc.summary)
+         + '。<a href="#selfcheckList">查看自检结果</a></div></div>';
+  }
+  var nm = s.name_match;
+  if (nm && nm.matched === false){
+    var nmNames = [];
+    for (var k in (nm.players || {})) nmNames.push(nm.players[k]);
+    html += '<div class="banner banner-warn"><span>🪪</span><div>战网昵称与日志玩家名<b>不匹配</b>。日志中玩家为 <b>'
+         + esc(nmNames.join(" / ")) + '</b>，当前配置为 <b>' + esc(nm.config || "(空)")
+         + '</b>。请更新<a href="#configuration">基础配置</a>中的完整战网昵称（含 #编号）。</div></div>';
+  }
+  if (s.phase === "finished" && s.last_summary){
+    var sm = s.last_summary;
+    var sumTxt = "共完成 <b>" + sm.games + " 场对战，赢 " + sm.wins + " 场</b>。";
+    if (sm.stopped_by === "rank_reached"){
+      html += '<div class="banner banner-ok"><span>🏁</span><div>段位目标已达成，自动化已停止（'
+           + esc((s.rank_stop && s.rank_stop.stop_reason) || "已达到设定的段位目标") + '）<br>'
+           + sumTxt + '可修改「段位目标」后再次开始对战。</div></div>';
+    } else {
+      html += '<div class="banner banner-ok"><span>✅</span><div>定时任务完成：本局对战结束后已自动停止。' + sumTxt + '可再次开始对战或设置新的定时任务。</div></div>';
+    }
+  }
+  if (html !== bannerMarkup){
+    bannerMarkup = html;
+    box.innerHTML = html;
+  }
+}
+
+/* 守护状态 → 一行中文（render 与保存后提示共用）。 */
+function residentStatusText(rs){
+  if (!rs) return "守护：等待检测…";
+  var modeLabel = {standard:"标准", wild:"狂野", casual:"休闲"}[rs.mode] || rs.mode || "-";
+  var target = modeLabel + " · 卡组 " + (rs.deck_index ? rs.deck_index : "未指定");
+  var total = (rs.recoveries_total !== undefined && rs.recoveries_total !== null)
+          ? rs.recoveries_total : (rs.restarts_total || 0);
+  var rt = "本窗口重启 " + (rs.restarts_in_window || 0) + "/" + (rs.max_restarts || 0)
+         + " 次，累计 " + total + " 次";
+  var age = (rs.log_age === null || rs.log_age === undefined)
+          ? "—" : Math.round(rs.log_age) + "s";
+  var warnTxt = (rs.warning && rs.warning_at) ? " · ⚠️ " + rs.warning : "";
+  if (!rs.enabled) return "守护：已关闭（开启后无人值守：等开局 / 卡住自动重启 / 重进对战）" + warnTxt;
+  if (rs.manual_stop) {
+    return "守护：⏸ 已暂停（手动停止），点「⚔️ 开始对战」或「🛡️ 开启守护并开始」继续" + warnTxt;
+  }
+  if (rs.state === "waiting_schedule") {
+    return "守护：⏳ 等待定时窗口" + (rs.waiting_reason ? "（" + rs.waiting_reason + "）" : "")
+         + " · " + target + warnTxt;
+  }
+  if (rs.state === "waiting_user") {
+    return "守护：⏳ 等待人工处理" + (rs.waiting_reason ? "（" + rs.waiting_reason + "）" : "")
+         + " · " + target + warnTxt;
+  }
+  if (rs.state === "countdown") return "守护：⏳ 倒计时中… " + target + warnTxt;
+  if (rs.state === "starting") return "守护：🚀 正在启动（进对战/选模式/选卡组）… " + target + warnTxt;
+  if (rs.state === "recovering") {
+    return "守护：🔄 恢复中（重启炉石/重进对战）" + (rs.recover_stage ? " · " + rs.recover_stage : "")
+         + " · " + target + warnTxt;
+  }
+  if (rs.state === "paused" || rs.state === "manual_stop") {
+    return "守护：⏸ 已暂停" + (rs.paused_reason ? "（" + rs.paused_reason + "）" : "")
+         + " · 重新开启或点浮窗「开启守护」继续" + warnTxt;
+  }
+  if (rs.state === "paused_exhausted") {
+    return "守护：⚠️ 重启次数用尽，已停手等人工处理（" + rt + "）" + warnTxt;
+  }
+  if (rs.state === "error") return "守护：❌ 出错" + (rs.message ? "：" + rs.message : "") + warnTxt;
+  if (rs.state === "cancelled") return "守护：已取消" + warnTxt;
+  if (rs.state === "disabled") return "守护：已关闭" + warnTxt;
+  if (rs.state === "running") {
+    return "守护：✅ 守候中 · " + target + " · 日志停滞 " + age
+         + "（对局中 ≥" + Math.round(rs.stale_in_game_seconds || 180) + "s / 其他界面 ≥"
+         + Math.round(rs.stale_other_seconds || 300) + "s 触发自愈）· " + rt
+         + (rs.dry_run ? " · dry-run（只判定不重启）" : "") + warnTxt;
+  }
+  return "守护：状态未知（" + (rs.state || "?") + "）" + warnTxt;
+}
+
+function automationRunning(status){
+  return !!status && (!!status.running || status.phase === "playing" || status.phase === "stopping");
+}
+
+function render(s){
+  lastStatus = s;
+  $("deepseekCredentialHint").hidden = s.strategy?.credential_configured !== false;
+  var running = automationRunning(s);
+  if (!running) hideSpeech();
+  var busy = running || !!s.starting;
+  var info = PHASE_INFO[s.phase] || PHASE_INFO.idle;
+  var pill = $("statusPill");
+  pill.className = "pill " + (s.starting ? "starting" : info.cls);
+
+  /* 版本徽标：v2026.10.24（版本号就是发布日期）。
+     老版本后端不带 version 字段，显示 "v—" 而不是报错。 */
+  var verBox = $("appVersion");
+  if (verBox){
+    var vi = s.version || null;
+    if (vi && vi.label){
+      verBox.textContent = vi.label;
+      verBox.className = "ver-chip";
+      verBox.title = "控制台版本（发布日期）：" + vi.label;
+    } else {
+      verBox.textContent = "v—";
+      verBox.className = "ver-chip muted";
+      verBox.title = "后端未返回版本信息（可能是老版本控制台）";
+    }
+  }
+  var stateText = s.starting ? "启动中…" : (running && s.state_label ? s.state_label : info.label);
+  if ($("stState").textContent !== stateText) $("stState").textContent = stateText;
+  $("stGames").textContent = s.games ?? 0;
+  $("stWins").textContent = s.wins ?? 0;
+  $("stRate").textContent = s.games > 0 && s.win_rate != null ? s.win_rate + "%" : "—";
+
+  $("btnStart").disabled = busy || launchPending;
+  if (!launchPending) $("startLabel").textContent = s.starting ? "启动中…" : (s.prepared ? "开始对战" : "准备对战");
+  $("btnOverlay").disabled = false;
+  $("btnOverlay").setAttribute("aria-pressed", String(!!s.overlay_running));
+  $("btnCalibrate").disabled = busy;
+  $("btnAfterGame").disabled = !running || !!s.stop_after_game;
+  $("btnStopNow").disabled = !running;
+  $("btnSchedule").disabled = busy;
+  $("btnCancelSched").disabled = s.phase !== "waiting";
+  $("inpName").disabled = busy;
+  $("inpLog").disabled = busy;
+  $("btnCheckLog").disabled = busy;
+  $("inpStart").disabled = busy;
+  $("inpEnd").disabled = busy;
+
+  var config = s.config || {};
+  if (!dirty.name) $("inpName").value = config.name || "";
+  if (!dirty.log) $("inpLog").value = config.log_root || "";
+
+  ["chkOpeningEmote","selOpeningEmote","chkReplyEmote","selReplyEmote","btnSaveEmotes"].forEach(function(id){ $(id).disabled = busy; });
+  if (s.emotes && !dirtyEmotes){
+    $("chkOpeningEmote").checked = s.emotes.opening_enabled;
+    $("selOpeningEmote").value = s.emotes.opening_kind;
+    $("chkReplyEmote").checked = s.emotes.reply_enabled;
+    $("selReplyEmote").value = s.emotes.reply_kind;
+  }
+
+  /* 活人感 */
+  $("chkHumanLike").disabled = busy;
+  $("chkHlHand").disabled = busy;
+  $("chkHlMinion").disabled = busy;
+  $("inpHlMin").disabled = busy;
+  $("inpHlMax").disabled = busy;
+  $("inpHlHoverMin").disabled = busy;
+  $("inpHlHoverMax").disabled = busy;
+  $("inpHlMinionMin").disabled = busy;
+  $("inpHlMinionMax").disabled = busy;
+  $("btnSaveHumanLike").disabled = busy;
+  if (s.human_like && !dirtyHumanLike){
+    $("chkHumanLike").checked = !!s.human_like.enabled;
+    $("chkHlHand").checked = !!s.human_like.hand_hover_enabled;
+    $("chkHlMinion").checked = !!s.human_like.minion_hover_enabled;
+    $("inpHlMin").value = s.human_like.post_delay_min;
+    $("inpHlMax").value = s.human_like.post_delay_max;
+    $("inpHlHoverMin").value = s.human_like.hover_min;
+    $("inpHlHoverMax").value = s.human_like.hover_max;
+    $("inpHlMinionMin").value = s.human_like.minion_hover_min;
+    $("inpHlMinionMax").value = s.human_like.minion_hover_max;
+  }
+
+  /* 卡组识别投降：状态行 + 首次加载配置（用户正在编辑时不覆盖） */
+  renderSurrenderStatus(s);
+
+  /* 段位目标（只在选卡组界面读一次名次） */
+  $("chkRankStop").disabled = busy;
+  $("inpRankMode").disabled = busy;
+  $("inpRankNumber").disabled = busy;
+  $("inpRankAction").disabled = busy;
+  $("btnSaveRankStop").disabled = busy;
+  if (s.rank_stop && !dirtyRankStop){
+    $("chkRankStop").checked = !!s.rank_stop.enabled;
+    $("inpRankMode").value = s.rank_stop.mode || "legend";
+    $("inpRankNumber").value = s.rank_stop.legend_number;
+    $("inpRankAction").value = s.rank_stop.action || "stop";
+  }
+  var rs = s.rank_stop;
+  if (rs){
+    var rsTxt;
+    if (!rs.enabled){
+      rsTxt = "段位目标：已关闭（打到手动停止/定时结束为止）";
+    } else {
+      var isKeep = (rs.action === "keep");
+      var goal = (rs.mode === "legend_number")
+        ? ((isKeep ? "控分：不超过传说第 " : "上到传说第 ")
+           + rs.legend_number + (isKeep ? " 名" : " 名或更好"))
+        : "上传说";
+      var condTxt = "条件：" + goal;
+      var where = rs.last_phase ? ("（" + rs.last_phase + "）") : "";
+      var readTxt;
+      if (rs.last_raw){
+        readTxt = "最近一次读数" + where + "："
+          + (rs.last_legend ? "传说 " : "段位 ")
+          + (rs.last_number !== null && rs.last_number !== undefined
+             ? rs.last_number : rs.last_raw);
+      } else if (rs.last_empty){
+        readTxt = "最近一次检测" + where + "：这一段还没有名次（空白，未上传说）";
+      } else {
+        readTxt = "最近一次检测" + where + "：还没读过（到选择套牌界面时才读）";
+      }
+      if (rs.triggered){
+        rsTxt = "段位目标：🏁 已达成目标，本局结束后停止——" + (rs.stop_reason || "");
+      } else if (isKeep){
+        var kc = rs.keep_count || 0;
+        rsTxt = "段位目标：控分中 · " + condTxt + " · " + readTxt
+          + " · 本次已投降 " + kc + " 局";
+      } else {
+        rsTxt = "段位目标：监控中 · " + condTxt + " · " + readTxt;
+      }
+    }
+    $("rankStopStatus").textContent = rsTxt;
+  }
+
+  /* 守护（原「存活检测」「中断重启」「常驻模式」三卡合并） */
+  $("chkResident").disabled = busy;
+  $("selResidentMode").disabled = busy;
+  ["inpResidentDeck","inpResidentWarn","inpResidentStaleGame","inpResidentStaleOther","inpResidentMax"]
+    .forEach(function(id){ $(id).disabled = busy; });
+  $("btnSaveResident").disabled = busy;
+  if (s.resident){
+    var rs = s.resident;
+    if (!dirtyResident){
+      $("chkResident").checked = !!rs.enabled;
+      if (rs.mode) $("selResidentMode").value = rs.mode;
+      $("inpResidentDeck").value =
+        (rs.deck_index === null || rs.deck_index === undefined) ? "" : rs.deck_index;
+      if (rs.warn_seconds !== undefined && rs.warn_seconds !== null)
+        $("inpResidentWarn").value = rs.warn_seconds;
+      if (rs.stale_in_game_seconds !== undefined && rs.stale_in_game_seconds !== null)
+        $("inpResidentStaleGame").value = rs.stale_in_game_seconds;
+      if (rs.stale_other_seconds !== undefined && rs.stale_other_seconds !== null)
+        $("inpResidentStaleOther").value = rs.stale_other_seconds;
+      if (rs.max_restarts !== undefined && rs.max_restarts !== null)
+        $("inpResidentMax").value = rs.max_restarts;
+    }
+    $("residentStatus").textContent = residentStatusText(rs);
+  } else {
+    $("residentStatus").textContent =
+      "守护：控制台未提供守护状态（web_ui.py 可能是旧版本，重启控制台后可用）";
+  }
+  var residentActive = !!(s.resident && s.resident.enabled &&
+    ["countdown","starting","running","recovering"]
+      .indexOf(String(s.resident.state || "")) >= 0);
+  var startBtn = $("btnStartResident");
+  if (startBtn){
+    startBtn.textContent = residentActive ? "⏸ 暂停守护" : "▶ 开启守护并开始";
+    startBtn.className = residentActive ? "btn btn-danger" : "btn btn-primary";
+    // 自动化运行中也能开启/暂停守护（只接管监督，不打断当前对局）；
+    // 只在「自动化启动中」这个短暂窗口禁一下，避免和启动流程抢。
+    startBtn.disabled = !!s.starting;
+  }
+
+  /* 账号昵称校验 */
+  var nm = s.name_match;
+  if (nm){
+    if (nm.matched === true){
+      $("nameMatch").textContent = "账号校验：✅ 日志玩家名与配置一致（" + nm.config + "）";
+      $("nameMatch").style.color = "var(--green)";
+    } else if (nm.matched === false){
+      var names = [];
+      for (var pid in (nm.players || {})) names.push(nm.players[pid]);
+      $("nameMatch").textContent = "账号校验：❌ 不匹配！日志中玩家为 " + names.join(" / ")
+        + "，当前配置为 " + (nm.config || "(空)") + " —— 请改成完整战网昵称（含 #编号），否则整局不出牌";
+      $("nameMatch").style.color = "var(--red)";
+    } else {
+      $("nameMatch").textContent = "账号校验：等待读到对局日志中的玩家名…（配置：" + (nm.config || "空") + "）";
+      $("nameMatch").style.color = "var(--muted)";
+    }
+  }
+
+  /* 延时设置 */
+  if (s.delays && !dirtyDelays){
+    $("inpReadyDelay").value = s.delays.mulligan_ready_delay_seconds;
+    $("inpPostOcrDelay").value = s.delays.mulligan_post_ocr_delay_seconds;
+    $("inpRetryDelay").value = s.delays.mulligan_retry_delay_seconds;
+    $("inpPostDelay").value = s.delays.post_action_delay_seconds;
+    $("inpDrawDelay").value = s.delays.draw_extra_delay_per_card_seconds;
+    $("inpChoiceTargetDelay").value = s.delays.discover_target_delay_seconds;
+    $("inpOcrScale").value = s.delays.ocr_preprocess_scale;
+  }
+
+  /* 延时设置说明：动态取自服务端当前配置，不硬编码 */
+  if (s.delays){
+    var d = s.delays;
+    $("delayHint").textContent =
+      "当前时序：换牌前 " + d.mulligan_ready_delay_seconds + "s / " +
+      "确认前缓冲 " + d.mulligan_post_ocr_delay_seconds + "s / " +
+      "换牌重试 " + d.mulligan_retry_delay_seconds + "s / " +
+      "操作后 " + d.post_action_delay_seconds + "s / " +
+      "抽牌每张 " + d.draw_extra_delay_per_card_seconds + "s / " +
+      "抉择选目标 " + d.discover_target_delay_seconds + "s / " +
+      "OCR 缩放 " + d.ocr_preprocess_scale + "。";
+  }
+
+  /* 倒计时芯片 */
+  var cr = $("countdownRow"), chipS = $("chipStart"), chipE = $("chipEnd");
+  var showChips = false;
+  if (s.phase === "waiting" && s.schedule_start){
+    showChips = true;
+    chipS.textContent = "距开始 " + fmtCountdown(parseLocal(s.schedule_start));
+    if (s.schedule_end){
+      chipE.style.display = "";
+      chipE.textContent = "距结束 " + fmtCountdown(parseLocal(s.schedule_end));
+    } else {
+      chipE.style.display = "none";
+    }
+  } else if (running && s.schedule_end){
+    showChips = true;
+    chipS.textContent = s.phase === "stopping" ? "计划结束时间已到" : "计划运行中";
+    chipE.style.display = "";
+    chipE.textContent = s.phase === "stopping" ? "等待本局对战打完…" : "距结束 " + fmtCountdown(parseLocal(s.schedule_end));
+  }
+  cr.style.display = showChips ? "" : "none";
+
+  /* 对局时长 */
+  var er = $("gameElapsedRow");
+  if (s.in_game){
+    er.style.display = "";
+    $("stElapsed").textContent = fmtDur(s.game_elapsed_sec || 0);
+    $("stopNote").textContent = s.stop_after_game ? "本局后停止" : "";
+  } else {
+    er.style.display = "none";
+  }
+
+  renderBanners(s);
+}
+
+/* 每秒本局时长自增 */
+setInterval(function(){
+  var s = lastStatus;
+  if (!s || !s.in_game) return;
+  var base = s.game_elapsed_sec || 0;
+  var fetchAt = s._fetchAt || Date.now();
+  $("stElapsed").textContent = fmtDur(base + (Date.now() - fetchAt) / 1000);
+}, 1000);
+
+/* ---------- 轮询 ---------- */
+function refreshStatus(){
+  get("/api/status").then(function(s){
+    if (s && s.config){
+      s._fetchAt = Date.now();
+      render(s);
+    } else if (!lastStatus){
+      $("stState").textContent = "连接失败";
+      $("startLabel").textContent = "等待控制台";
+    }
+  });
+}
+
+function hideSpeech(){
+  clearTimeout(decisionTimer);
+  decisionTimer = null;
+  $("speechBubble").hidden = true;
+  $("petIdle").hidden = false;
+  $("petSpeaking").hidden = true;
+}
+
+function recordDecision(line){
+  if (!automationRunning(lastStatus)) return;
+  var match = String(line.msg || "").match(/^\s*(?:\[SYS\]\s*)?DeepSeek\s+(?:#\d+|换牌|发现|选牌)\s+(.+)$/);
+  if (!match) return;
+  clearTimeout(decisionTimer);
+  $("petIdle").hidden = true;
+  $("petSpeaking").hidden = false;
+  $("speechBubble").hidden = false;
+  $("decisionTime").textContent = line.t || "";
+  $("decisionText").textContent = match[1].trim();
+  decisionTimer = setTimeout(hideSpeech, 6000);
+}
+
+function refreshLogs(){
+  var after = logSeq;
+  get("/api/logs?seq=" + after).then(function(r){
+    if (!r || !r.lines || after !== logSeq) return;
+    var newEvents = logFeedReady && r.seq >= after;
+    var box = $("logBox");
+    var autoscroll = $("chkAutoscroll").checked;
+    for (var i = 0; i < r.lines.length; i++){
+      var line = r.lines[i];
+      if (newEvents) recordDecision(line);
+      var div = document.createElement("div");
+      div.className = "log-line log-" + line.level.toLowerCase();
+      div.innerHTML = '<span class="log-time">' + esc(line.t) + '</span>' +
+                      '<span class="log-level">' + esc(line.level) + '</span>' +
+                      '<span class="log-msg">' + esc(line.msg) + '</span>';
+      box.appendChild(div);
+      while (box.childNodes.length > 500) box.removeChild(box.firstChild);
+    }
+    logSeq = r.seq;
+    logFeedReady = true;
+    if (autoscroll) box.scrollTop = box.scrollHeight;
+  });
+}
+
+function refreshClock(){
+  var d = new Date();
+  $("clock").textContent = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+    "  " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+}
+
+/* ---------- 配置 ---------- */
+$("inpName").addEventListener("input", function(){ dirty.name = true; });
+$("inpLog").addEventListener("input", function(){ dirty.log = true; });
+["inpReadyDelay","inpPostOcrDelay","inpRetryDelay","inpPostDelay","inpDrawDelay","inpChoiceTargetDelay","inpOcrScale"]
+  .forEach(function(id){ $(id).addEventListener("input", function(){ dirtyDelays = true; }); });
+
+function saveConfig(){
+  if (!dirty.name && !dirty.log) return;
+  var draft = {name:$("inpName").value.trim(), log_root:$("inpLog").value.trim()};
+  post("/api/config", draft)
+    .then(function(r){
+      if (r.ok){
+        toast(r.message || "配置已保存", "ok");
+        (r.warnings || []).forEach(function(w){ toast(w, "warn"); });
+        if ($("inpName").value.trim() === draft.name) dirty.name = false;
+        if ($("inpLog").value.trim() === draft.log_root) dirty.log = false;
+      } else {
+        toast(r.error || "保存失败", "error");
+      }
+    });
+}
+$("inpName").addEventListener("blur", saveConfig);
+$("inpLog").addEventListener("blur", saveConfig);
+$("inpName").addEventListener("keydown", function(e){ if (e.key === "Enter") this.blur(); });
+$("inpLog").addEventListener("keydown", function(e){ if (e.key === "Enter") this.blur(); });
+
+$("btnCheckLog").addEventListener("click", function(){
+  var hint = $("logHint");
+  hint.className = "field-hint";
+  hint.textContent = "检测中…";
+  get("/api/check_log?path=" + encodeURIComponent($("inpLog").value.trim()))
+    .then(function(r){
+      if (!r.checked){
+        hint.className = "field-hint";
+        hint.textContent = r.message || "";
+        return;
+      }
+      hint.className = "field-hint " + (r.power_log_found || r.session ? "ok" : "bad");
+      hint.textContent = r.message + (r.power_log ? "（" + r.power_log + "）" : "");
+    });
+});
+
+/* ---------- 定时任务 ---------- */
+function padLocal(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function setMinNow(){
+  var d = new Date();
+  $("inpStart").min = padLocal(d);
+}
+setMinNow();
+setInterval(setMinNow, 60000);
+$("inpStart").addEventListener("change", function(){ $("inpEnd").min = this.value; });
+
+$("btnSchedule").addEventListener("click", function(){
+  var start = $("inpStart").value;
+  var end = $("inpEnd").value;
+  if (!start){ toast("请选择开始时间", "error"); return; }
+  post("/api/schedule", {start:start, end:end}).then(function(r){
+    if (r.ok) toast(r.message, "ok");
+    else toast(r.error || "设置失败", "error");
+  });
+});
+
+$("btnCancelSched").addEventListener("click", function(){
+  post("/api/schedule/cancel", {}).then(function(r){
+    if (r.ok) toast(r.message, "ok");
+    else toast(r.error || "取消失败", "error");
+  });
+});
+
+/* ---------- 屏幕校准 ---------- */
+$("btnCalibrate").addEventListener("click", function(){
+  post("/api/calibrate", {}).then(function(r){
+    if (r.ok) toast(r.message, "ok");
+    else toast(r.error || "启动校准时失败", "error");
+  });
+});
+
+/* ---------- 环境自检 / 截图区域框（共用一套 ✅⚠️❌ 渲染） ---------- */
+var CHECK_ICON = {ok:"✅", warn:"⚠️", fail:"❌"};
+var CHECK_CLASS = {ok:"ok", warn:"warn", fail:"bad"};
+
+function renderChecks(box, items){
+  var html = "";
+  (items || []).forEach(function(it){
+    var cls = CHECK_CLASS[it.status] || "warn";
+    html += '<div class="check-item ' + cls + '">' +
+            '<span class="check-ico">' + (CHECK_ICON[it.status] || "•") + '</span>' +
+            '<span class="check-label">' + esc(it.label) + '</span>' +
+            '<span class="check-detail">' + esc(it.detail) + (it.purpose ? ' · ' + esc(it.purpose) : '') + '</span>' +
+            (it.hint && it.status !== "ok" ? '<span class="check-hint">↳ ' + esc(it.hint) + '</span>' : '') +
+            '</div>';
+  });
+  box.innerHTML = html;
+}
+
+function renderSelfcheck(res){
+  if (!res){ $("selfcheckSummary").textContent = "自检结果不可用。"; return; }
+  renderChecks($("selfcheckList"), res.items);
+  var sum = $("selfcheckSummary");
+  sum.textContent = res.summary + "（Python " + (res.python || "?") + " · 自检时间 " + (res.checked_at || "--") + "）";
+  sum.style.color = res.ok ? "var(--green)" : "var(--red)";
+  var badge = $("selfcheckBadge");
+  badge.textContent = res.ok ? "✅ 自检通过" : "❌ " + res.failed + " 项待修";
+  badge.className = "chip" + (res.ok ? "" : " amber");
+}
+
+$("btnSelfcheck").addEventListener("click", function(){
+  var btn = $("btnSelfcheck");
+  btn.disabled = true; btn.textContent = "自检中…";
+  $("selfcheckSummary").textContent = "正在自检：要按顺序 import 一遍依赖，约几秒…";
+  post("/api/selfcheck", {}).then(function(r){
+    btn.disabled = false; btn.textContent = "重新自检";
+    if (r.ok){
+      renderSelfcheck(r.result);
+      toast(r.result.summary, r.result.ok ? "ok" : "error");
+    } else {
+      toast(r.error || "自检失败", "error");
+    }
+  });
+});
+
+/* 页面一打开就显示启动自检的结果（第一次开启脚本自动跑的那次） */
+get("/api/selfcheck").then(function(r){ if (r.ok) renderSelfcheck(r.result); });
+
+/* ---------- 对战控制 ---------- */
+$("btnOverlay").addEventListener("click", function(){
+  var btn = $("btnOverlay");
+  post("/api/overlay", {}).then(function(r){
+    if (r.ok) {
+      toast(r.message || (r.enabled ? "日志浮窗已开启" : "日志浮窗已关闭"), "ok");
+      btn.setAttribute("aria-pressed", String(!!r.enabled));
+      /* 就绪状态跟着浮窗走：立刻刷新一次，让「开始运行 / 开始对战」马上跟上，
+         不用等 1 秒轮询。 */
+      refreshStatus();
+    } else {
+      toast(r.error || "切换失败", "error");
+    }
+  });
+});
+$("btnStart").addEventListener("click", function(){
+  /* 第一步：只做准备（开浮窗 + 切炉石前台），不自动开始对战。
+     就绪后按钮变成「开始对战」，再点一次（二次确认）才真正开始。 */
+  if (launchPending || !lastStatus) return;
+  var prepared = !!lastStatus.prepared;
+  var go = function(){
+    launchPending = true;
+    $("btnStart").disabled = true;
+    $("startLabel").textContent = prepared ? "启动中…" : "准备中…";
+    post(prepared ? "/api/start" : "/api/prepare", {}).then(function(r){
+      launchPending = false;
+      if (r.ok) toast(r.message, "ok");
+      else {
+        toast(r.error || "操作失败", "error");
+        render(lastStatus);
+      }
+      refreshStatus();
+    });
+  };
+  if (!prepared){ go(); return; }
+  if (lastStatus && lastStatus.phase === "waiting"){
+    if (!confirm("当前有定时任务，立即开始对战将取消定时任务。确定继续？")) return;
+  } else if (!confirm("已就绪：确定开始自动对战？（脚本会开始匹配并自动打牌）")) {
+    return;
+  }
+  go();
+});
+
+$("btnAfterGame").addEventListener("click", function(){
+  if (confirm("确定在本局对战结束后停止自动化？")){
+    post("/api/stop", {mode:"after_game"}).then(function(r){
+      if (r.ok){ toast(r.message, "ok"); refreshStatus(); }
+      else toast(r.error || "操作失败", "error");
+    });
+  }
+});
+
+$("btnStopNow").addEventListener("click", function(){
+  if (confirm("确定立即停止自动化？（当前对局会被中断）")){
+    post("/api/stop", {mode:"now"}).then(function(r){
+      if (r.ok){ toast(r.message, "ok"); refreshStatus(); }
+      else toast(r.error || "操作失败", "error");
+    });
+  }
+});
+
+$("btnClearLog").addEventListener("click", function(){
+  $("logBox").innerHTML = "";
+});
+
+/* ---------- 段位目标 ---------- */
+$("chkRankStop").addEventListener("change", function(){ dirtyRankStop = true; });
+$("inpRankMode").addEventListener("change", function(){ dirtyRankStop = true; });
+$("inpRankNumber").addEventListener("input", function(){ dirtyRankStop = true; });
+$("inpRankAction").addEventListener("change", function(){ dirtyRankStop = true; });
+
+$("btnSaveRankStop").addEventListener("click", function(){
+  post("/api/rank_stop", {
+    enabled: $("chkRankStop").checked,
+    mode: $("inpRankMode").value,
+    legend_number: $("inpRankNumber").value,
+    action: $("inpRankAction").value
+  }).then(function(r){
+    if (r.ok){
+      toast(r.message, "ok");
+      dirtyRankStop = false;
+    } else {
+      toast(r.error || "保存失败", "error");
+    }
+  });
+});
+
+/* ---------- 表情互动 ---------- */
+var dirtyEmotes = false;
+["chkOpeningEmote","selOpeningEmote","chkReplyEmote","selReplyEmote"].forEach(function(id){
+  $(id).addEventListener("change", function(){ dirtyEmotes = true; });
+});
+$("btnSaveEmotes").addEventListener("click", function(){
+  post("/api/emotes", {
+    opening_enabled: $("chkOpeningEmote").checked,
+    opening_kind: $("selOpeningEmote").value,
+    reply_enabled: $("chkReplyEmote").checked,
+    reply_kind: $("selReplyEmote").value
+  }).then(function(r){
+    if (r.ok){ dirtyEmotes = false; toast(r.message, "ok"); refreshStatus(); }
+    else { toast(r.error || "保存失败", "error"); }
+  }).catch(function(){ toast("表情设置保存失败，请检查控制台连接", "error"); });
+});
+
+/* ---------- 活人感 ---------- */
+["chkHumanLike","chkHlHand","chkHlMinion"].forEach(function(id){
+  $(id).addEventListener("change", function(){ dirtyHumanLike = true; });
+});
+["inpHlMin","inpHlMax","inpHlHoverMin","inpHlHoverMax","inpHlMinionMin","inpHlMinionMax"].forEach(function(id){
+  $(id).addEventListener("input", function(){ dirtyHumanLike = true; });
+});
+
+$("btnSaveHumanLike").addEventListener("click", function(){
+  post("/api/human_like", {
+    enabled: $("chkHumanLike").checked,
+    hand_hover_enabled: $("chkHlHand").checked,
+    minion_hover_enabled: $("chkHlMinion").checked,
+    post_delay_min: $("inpHlMin").value,
+    post_delay_max: $("inpHlMax").value,
+    hover_min: $("inpHlHoverMin").value,
+    hover_max: $("inpHlHoverMax").value,
+    minion_hover_min: $("inpHlMinionMin").value,
+    minion_hover_max: $("inpHlMinionMax").value
+  }).then(function(r){
+    if (r.ok){
+      toast(r.message, "ok");
+      dirtyHumanLike = false;
+    } else {
+      toast(r.error || "保存失败", "error");
+    }
+  });
+});
+
+/* ---------- 守护（原「存活检测 / 中断重启 / 常驻模式」三卡合并） ---------- */
+var dirtyResidentEnabled = false;
+$("chkResident").addEventListener("change", function(){
+  dirtyResident = true;
+  dirtyResidentEnabled = true;   // 只有用户真的切了勾选，保存才传 enabled
+});
+["selResidentMode","inpResidentDeck","inpResidentWarn","inpResidentStaleGame",
+ "inpResidentStaleOther","inpResidentMax"].forEach(function(id){
+  $(id).addEventListener("input", function(){ dirtyResident = true; });
+  $(id).addEventListener("change", function(){ dirtyResident = true; });
+});
+
+function _residentNumber(id){
+  var raw = String($(id).value || "").trim();
+  if (!raw) return null;
+  var value = Number(raw);
+  return isFinite(value) ? value : null;
+}
+
+/* 统一构造 /api/resident 的 body：卡组空 → null；提前告警空 → 默认 120s。
+   `includeEnabled` 默认 false：「保存设置」只传参数，不能把「手动暂停」的守护
+   又 resume 起来（R9 复审 should-fix）。开启/暂停按钮自己传 enabled。 */
+function _residentPayload(includeEnabled){
+  var warn = _residentNumber("inpResidentWarn");
+  if (warn === null) warn = 120;
+  var body = {
+    mode: $("selResidentMode").value,
+    deck_index: _residentNumber("inpResidentDeck"),
+    warn_seconds: warn,
+    stale_in_game_seconds: _residentNumber("inpResidentStaleGame"),
+    stale_other_seconds: _residentNumber("inpResidentStaleOther"),
+    max_restarts: _residentNumber("inpResidentMax")
+  };
+  if (includeEnabled) body.enabled = $("chkResident").checked;
+  return body;
+}
+
+$("btnSaveResident").addEventListener("click", function(){
+  post("/api/resident", _residentPayload(dirtyResidentEnabled)).then(function(r){
+    if (r.ok){
+      toast(r.message || "守护设置已保存", "ok");
+      dirtyResident = false;
+      dirtyResidentEnabled = false;
+      refreshStatus();
+    } else {
+      toast(r.error || "保存失败", "error");
+    }
+  });
+});
+
+/* 「开启守护并开始」/「暂停守护」：一次点击就进对战开局，或一键停手。 */
+$("btnStartResident").addEventListener("click", function(){
+  var rs = (lastStatus && lastStatus.resident) || {};
+  var active = !!(rs.enabled &&
+    ["countdown","starting","running","recovering"]
+      .indexOf(String(rs.state || "")) >= 0);
+  if (active){
+    post("/api/resident", {enabled: false}).then(function(r){
+      if (r.ok){
+        toast(r.message || "守护已暂停", "ok");
+        dirtyResidentEnabled = false;
+        refreshStatus();
+      } else {
+        toast(r.error || "暂停失败", "error");
+      }
+    });
+    return;
+  }
+  if (!confirm(
+      "开启「守护」并开始对战：会按「模式 + 卡组」进入对战并自动开局；"
+      + "运行中炉石进程消失/日志卡住会自动重启炉石并重进对战。\n\n"
+      + "自动化正在运行时也可以开启：当前对局继续，由守护接管。确定？")){
+    return;
+  }
+  var body = _residentPayload();
+  body.enabled = true;
+  body.start = true;
+  post("/api/resident", body).then(function(r){
+    if (r.ok){
+      toast(r.message || "守护已开启", "ok");
+      dirtyResident = false;
+      dirtyResidentEnabled = false;
+      refreshStatus();
+    } else {
+      toast(r.error || "开启守护失败", "error");
+    }
+  });
+});
+
+/* ---------- 延时设置 ---------- */
+$("btnSaveDelays").addEventListener("click", function(){
+  post("/api/delays", {
+    mulligan_ready_delay_seconds: $("inpReadyDelay").value,
+    mulligan_post_ocr_delay_seconds: $("inpPostOcrDelay").value,
+    mulligan_retry_delay_seconds: $("inpRetryDelay").value,
+    post_action_delay_seconds: $("inpPostDelay").value,
+    draw_extra_delay_per_card_seconds: $("inpDrawDelay").value,
+    discover_target_delay_seconds: $("inpChoiceTargetDelay").value,
+    ocr_preprocess_scale: $("inpOcrScale").value
+  }).then(function(r){
+    if (r.ok){
+      toast(r.message, "ok");
+      dirtyDelays = false;
+    } else {
+      toast(r.error || "保存失败", "error");
+    }
+  });
+});
+
+/* ---------- 卡组识别投降（树形条件 + 卡牌自动补全） ---------- */
+/* 设计要点：
+   - 条件默认一律「对方」；「我方」选项排在最后，只有明确要判自己才选。
+   - 卡牌框打中文就查本地卡库弹候选，选中后输入框留中文名、右侧显示 cardId。
+   - 每组都能选 且 / 或 / 非，可任意层嵌套（A 且（B 或 C））。
+   - 表单表达不了的字段（turn / card_type / at_least…）标「高级」并原样回写，保存不丢。
+   - 每套卡组可单独收起，折叠状态记在浏览器本地（localStorage）。 */
+var surrenderDecks = [];
+var surrenderAliases = {};
+var surrenderLoaded = false;
+var dirtySurrender = false;
+var _surrenderTimer = null;
+var _surrenderSeq = 0;
+var _surrenderStatusDecks = [];
+
+var SURRENDER_COLLAPSED_KEY = "hsSurrenderCollapsed";
+var SURRENDER_MAX_DEPTH = 7;        /* 后端上限 8 层，前端留一层余量 */
+var SURRENDER_MAX_LEAVES = 64;
+var SURRENDER_EVENT_TYPES = ["played", "revealed", "seen",
+                             "played_or_revealed", "start_of_game"];
+
+var SURRENDER_OPS = [
+  {value:"all", label:"且（全部满足）"},
+  {value:"any", label:"或（任一满足）"},
+  {value:"not", label:"非（取反）"}
+];
+
+function surrenderCollapsedMap(){
+  var map = {};
+  try {
+    var raw = localStorage.getItem(SURRENDER_COLLAPSED_KEY);
+    if (raw) map = JSON.parse(raw) || {};
+  } catch (e){ map = {}; }
+  return map;
+}
+
+function surrenderSetCollapsed(deckId, collapsed){
+  var map = surrenderCollapsedMap();
+  if (collapsed) map[deckId] = 1; else delete map[deckId];
+  try { localStorage.setItem(SURRENDER_COLLAPSED_KEY, JSON.stringify(map)); } catch (e){}
+}
+
+function surrenderToggleDeck(deck){
+  deck.collapsed = !deck.collapsed;
+  surrenderSetCollapsed(deck.id, deck.collapsed);
+  renderSurrenderDecks();
+}
+
+var CLASS_ZH = {DRUID:"德鲁伊", HUNTER:"猎人", MAGE:"法师", PALADIN:"圣骑士",
+  PRIEST:"牧师", ROGUE:"潜行者", SHAMAN:"萨满", WARLOCK:"术士",
+  WARRIOR:"战士", DEMONHUNTER:"恶魔猎手", DEATHKNIGHT:"死亡骑士"};
+
+var SURRENDER_TYPES = [
+  {value:"opp_played", label:"对方打出过", type:"played", side:"opponent"},
+  {value:"opp_seen", label:"对方出现过（含开局生效）", type:"revealed", side:"opponent"},
+  {value:"opp_start", label:"对方开局全局卡", type:"start_of_game", side:"opponent"},
+  {value:"opp_in_play", label:"对方当前在场", type:"in_zone", side:"opponent", zone:"PLAY"},
+  {value:"opp_in_grave", label:"对方当前在墓地", type:"in_zone", side:"opponent", zone:"GRAVEYARD"},
+  {value:"self_played", label:"我方打出过（慎用）", type:"played", side:"self"},
+  {value:"self_seen", label:"我方出现过（慎用）", type:"revealed", side:"self"}
+];
+
+function surrenderTypeOf(value){
+  for (var i = 0; i < SURRENDER_TYPES.length; i++){
+    if (SURRENDER_TYPES[i].value === value) return SURRENDER_TYPES[i];
+  }
+  return SURRENDER_TYPES[0];
+}
+
+function surrenderGroup(op, children, extra){
+  return {node:"group", op: op || "all", children: children || [], extra: extra || {}};
+}
+
+function surrenderLeaf(kind){
+  return {node:"leaf", kind: kind || "opp_played", cards:[], cardId:"",
+          min:"", max:"", extra:{}};
+}
+
+function surrenderNewDeck(){
+  return {id: "deck" + Date.now().toString(36) + Math.floor(Math.random() * 1000),
+          name:"", heroClass:"", collapsed:false,
+          when: surrenderGroup("all", [surrenderLeaf()]),
+          extra:{enabled:true, action:"concede"}};
+}
+
+function surrenderEsc(text){
+  return String(text == null ? "" : text)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/* 后端 type+side+zone 三元组 → 表单里的下拉项；认不出返回 null */
+function surrenderMatchType(raw){
+  var side = raw.side || "opponent";
+  var zone = String(raw.zone || "").toUpperCase();
+  for (var i = 0; i < SURRENDER_TYPES.length; i++){
+    var t = SURRENDER_TYPES[i];
+    if (t.type === raw.type && t.side === side
+        && String(t.zone || "").toUpperCase() === zone){
+      return t;
+    }
+  }
+  return null;
+}
+
+/* 这个叶子能不能用表单编辑？不能就整段原样保留（turn / card_type / at_least…） */
+function surrenderLeafSupported(raw){
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (raw.card_type || raw.at_least || raw.at_most) return null;
+  if (raw.field || raw.min != null || raw.max != null) return null;
+  var type = surrenderMatchType(raw);
+  if (!type) return null;
+  var card = raw.card;
+  var ok = (typeof card === "string" && card.trim())
+    || (Array.isArray(card) && card.length && card.every(function(item){
+          return typeof item === "string" && item.trim();
+        }));
+  return ok ? type : null;
+}
+
+function surrenderParseNode(raw){
+  if (raw && typeof raw === "object" && !Array.isArray(raw)){
+    var op = null, children = null;
+    if (Array.isArray(raw.all)){ op = "all"; children = raw.all; }
+    else if (Array.isArray(raw.and)){ op = "all"; children = raw.and; }
+    else if (Array.isArray(raw.any)){ op = "any"; children = raw.any; }
+    else if (Array.isArray(raw.or)){ op = "any"; children = raw.or; }
+    else if (raw.not != null){ op = "not"; children = [raw.not]; }
+    if (op){
+      var kids = children.map(surrenderParseNode);
+      if (op === "not"){
+        if (!kids.length) kids = [surrenderLeaf()];
+        /* 后端「非」只认一个子节点：多出来的包成一组，绝不静默丢条件 */
+        if (kids.length > 1) kids = [surrenderGroup("all", kids)];
+      }
+      return surrenderGroup(op, kids);
+    }
+    var type = surrenderLeafSupported(raw);
+    if (type){
+      var cards = Array.isArray(raw.card) ? raw.card.slice() : [raw.card];
+      var extra = {};
+      if (raw.within && raw.within.field && raw.within.field !== "round"){
+        extra.within_field = raw.within.field;
+      }
+      return {node:"leaf", kind:type.value, cards:cards, cardId:"",
+              min:(raw.within && raw.within.min != null) ? String(raw.within.min) : "",
+              max:(raw.within && raw.within.max != null) ? String(raw.within.max) : "",
+              extra: extra};
+    }
+  }
+  return {node:"leaf", unsupported:true,
+          raw: raw == null ? null : JSON.parse(JSON.stringify(raw))};
+}
+
+function surrenderDeckFromConfig(deck, index){
+  deck = deck || {};
+  var id = deck.id || ("deck" + (index + 1));
+  var root = surrenderParseNode(deck.when);
+  if (!root || root.node !== "group"){
+    root = surrenderGroup("all", root ? [root] : [surrenderLeaf()]);
+  }
+  var collapsedMap = surrenderCollapsedMap();
+  return {id: id, name: deck.name || "", heroClass: deck.class || "",
+          collapsed: !!collapsedMap[id], when: root,
+          extra: {enabled: deck.enabled !== false,
+                  action: deck.action || "concede"}};
+}
+
+function surrenderLoadConfig(cfg){
+  cfg = cfg || {};
+  $("chkSurrender").checked = !!cfg.enabled;
+  surrenderAliases = cfg.aliases || {};
+  var decks = cfg.decks || [];
+  surrenderDecks = decks.map(surrenderDeckFromConfig);
+  renderSurrenderDecks();
+}
+
+/* ---------- 渲染：卡组卡片（可收起）+ 条件树 ---------- */
+function surrenderLeafCount(node){
+  if (!node) return 0;
+  if (node.node === "leaf") return 1;
+  return (node.children || []).reduce(function(sum, child){
+    return sum + surrenderLeafCount(child);
+  }, 0);
+}
+
+function surrenderLeafName(node){
+  if (!node) return "（空）";
+  if (node.unsupported){
+    var raw = node.raw || {};
+    return "（高级）" + (raw.type || "unknown");
+  }
+  var cards = node.cards || [];
+  if (!cards.length) return "（未选卡）";
+  if (cards.length === 1) return cards[0];
+  return cards[0] + " 等 " + cards.length + " 张";
+}
+
+function surrenderNodeSummary(node){
+  if (!node) return "";
+  if (node.node === "leaf") return surrenderLeafName(node);
+  var kids = (node.children || []).map(surrenderNodeSummary);
+  if (!kids.length) return "（空组）";
+  if (node.op === "not") return "非 (" + kids.join("、") + ")";
+  var joiner = node.op === "any" ? " 或 " : " 且 ";
+  var text = kids.slice(0, 3).join(joiner);
+  if (kids.length > 3) text += " …";
+  return "(" + text + ")";
+}
+
+function surrenderDeckSummary(deck){
+  var cls = deck.heroClass ? (CLASS_ZH[deck.heroClass] || deck.heroClass) : "不限职业";
+  var op = deck.when && deck.when.op ? deck.when.op : "all";
+  var opText = op === "any" ? "或" : op === "not" ? "非" : "且";
+  var leaves = surrenderLeafCount(deck.when);
+  var groups = (deck.when && deck.when.children) ? deck.when.children.length : 0;
+  var countText = (op !== "all" && groups > 1)
+    ? (groups + " 组 / " + leaves + " 条") : (leaves + " 条");
+  return cls + " · " + opText + " " + countText
+    + (leaves ? "：" + surrenderNodeSummary(deck.when) : "（还没加条件）");
+}
+
+function renderSurrenderLeaf(node, path, depth){
+  if (node.unsupported){
+    return '<div class="scond unsupported" data-path="' + path + '">'
+      + '<span class="scond-badge">高级</span>'
+      + '<span class="scond-raw" title="表单改不了，保存时原样保留">'
+      +   surrenderEsc(JSON.stringify(node.raw)) + '</span>'
+      + '<span class="scond-note">原样保留</span>'
+      + '<button class="scond-del" type="button" data-act="del-cond" title="删除这条条件">×</button>'
+      + '</div>';
+  }
+  var typeOptions = SURRENDER_TYPES.map(function(t){
+    return '<option value="' + t.value + '"'
+      + (node.kind === t.value ? " selected" : "") + '>' + t.label + '</option>';
+  }).join("");
+  var cards = node.cards || [];
+  var first = cards.length ? cards[0] : "";
+  var more = cards.length > 1
+    ? '<span class="scond-multi">+' + (cards.length - 1) + ' 张</span>' : "";
+  var idText = node.cardId ? "→ " + node.cardId : "";
+  var type = surrenderTypeOf(node.kind);
+  var turnCell;
+  if (SURRENDER_EVENT_TYPES.indexOf(type.type) >= 0){
+    turnCell = '<span class="scond-turn">回合 <input type="number" data-f="min" min="0"'
+      + ' placeholder="起" value="' + surrenderEsc(node.min || "") + '"> - '
+      + '<input type="number" data-f="max" min="0" placeholder="止" value="'
+      + surrenderEsc(node.max || "") + '"></span>';
+  } else {
+    turnCell = '<span class="scond-turn">—</span>';
+  }
+  return '<div class="scond" data-path="' + path + '">'
+    + '<select data-f="kind" class="scond-type">' + typeOptions + '</select>'
+    + '<div class="scard-wrap">'
+    +   '<input type="text" data-f="card" autocomplete="off" spellcheck="false"'
+    +          ' placeholder="输入中文卡名，如 裂魂者阿扎莉娜" value="'
+    +          surrenderEsc(first) + '">'
+    +   more
+    +   '<span class="scond-id">' + surrenderEsc(idText) + '</span>'
+    +   '<div class="scard-menu"></div>'
+    + '</div>'
+    + turnCell
+    + '<button class="scond-del" type="button" data-act="del-cond" title="删除这条条件">×</button>'
+    + '</div>';
+}
+
+function renderSurrenderNode(node, path, depth){
+  if (!node) return "";
+  if (node.node === "leaf") return renderSurrenderLeaf(node, path, depth);
+  var kids = (node.children || []).map(function(child, index){
+    var childPath = (path === "") ? String(index) : (path + "." + index);
+    return renderSurrenderNode(child, childPath, depth + 1);
+  }).join("");
+  var opOptions = SURRENDER_OPS.map(function(op){
+    return '<option value="' + op.value + '"'
+      + (node.op === op.value ? " selected" : "") + '>' + op.label + '</option>';
+  }).join("");
+  var full = (node.op === "not") && (node.children || []).length >= 1;
+  var addCond = '<button class="btn btn-ghost btn-small" type="button"'
+    + ' data-act="add-cond"' + (full ? " disabled" : "") + '>+ 条件</button>';
+  var addGroup = depth >= SURRENDER_MAX_DEPTH ? ""
+    : '<button class="btn btn-ghost btn-small" type="button" data-act="add-group"'
+      + (full ? " disabled" : "") + '>+ 组</button>';
+  var del = depth === 0 ? ""
+    : '<button class="scond-del" type="button" data-act="del-group" title="删除这一组">×</button>';
+  return '<div class="sgroup" data-path="' + path + '" data-depth="' + depth + '">'
+    + '<div class="sgroup-head">'
+    +   '<select data-f="op" class="sgroup-op">' + opOptions + '</select>'
+    +   addCond + addGroup
+    +   (full ? '<span class="sgroup-tip">「非」只能包一个子项</span>' : '')
+    +   '<span class="sgroup-spacer"></span>' + del
+    + '</div>'
+    + '<div class="sgroup-body">'
+    +   (kids || '<div class="sdeck-empty">这一组还没有条件</div>')
+    + '</div>'
+    + '</div>';
+}
+
+function renderSurrenderDecks(){
+  var host = $("surrenderDecks");
+  if (!surrenderDecks.length){
+    host.innerHTML = '<div class="sdeck-empty">还没有卡组规则。点下面「+ 添加卡组」开始。</div>';
+    return;
+  }
+  host.innerHTML = surrenderDecks.map(function(deck, di){
+    var classOptions = ['<option value="">不限职业</option>'].concat(
+      Object.keys(CLASS_ZH).map(function(key){
+        var sel = deck.heroClass === key ? " selected" : "";
+        return '<option value="' + key + '"' + sel + '>' + CLASS_ZH[key] + '</option>';
+      })).join("");
+    var collapsed = !!deck.collapsed;
+    return '<div class="sdeck' + (collapsed ? " collapsed" : "") + '" data-deck="' + di + '">'
+      + '<div class="sdeck-head">'
+      +   '<button class="sdeck-toggle" type="button" data-act="toggle-deck"'
+      +          ' aria-expanded="' + (!collapsed) + '" title="收起 / 展开这套卡组">'
+      +          (collapsed ? "▸" : "▾") + '</button>'
+      +   '<span class="sdeck-title">' + (di + 1) + '. '
+      +          surrenderEsc(deck.name || "未命名卡组") + '</span>'
+      +   '<span class="sdeck-summary">' + surrenderEsc(surrenderDeckSummary(deck)) + '</span>'
+      +   '<span class="sdeck-hit" style="display:none">已命中</span>'
+      +   '<button class="btn btn-ghost btn-small" type="button" data-act="del-deck">删除卡组</button>'
+      + '</div>'
+      + '<div class="sdeck-body">'
+      +   '<div class="sdeck-row">'
+      +     '<label class="field grow"><span class="field-label">名称</span>'
+      +       '<input type="text" data-f="name" placeholder="例如 牧师 · 阿扎莉娜 + 神秘访客" value="'
+      +       surrenderEsc(deck.name || "") + '"></label>'
+      +     '<label class="field" style="min-width:150px"><span class="field-label">对方职业（可选）</span>'
+      +       '<select data-f="class">' + classOptions + '</select></label>'
+      +   '</div>'
+      +   renderSurrenderNode(deck.when, "", 0)
+      + '</div>'
+      + '</div>';
+  }).join("");
+  renderSurrenderHits();
+}
+
+/* 收起状态下也能看出哪套卡组当前已命中（数据来自 /api/status） */
+function renderSurrenderHits(){
+  var boxes = document.querySelectorAll("#surrenderDecks .sdeck");
+  for (var i = 0; i < boxes.length; i++){
+    var badge = boxes[i].querySelector(".sdeck-hit");
+    if (!badge) continue;
+    var info = _surrenderStatusDecks[i];
+    badge.style.display = (info && info.matched) ? "" : "none";
+  }
+}
+
+/* ---------- 路径寻址：data-path="0.1.2"，根组是空串 ---------- */
+function surrenderPathParts(path){
+  return String(path == null ? "" : path).split(".").filter(function(part){
+    return part !== "";
+  });
+}
+
+function surrenderNodeAt(deck, path){
+  if (!deck) return null;
+  var parts = surrenderPathParts(path);
+  var node = deck.when;
+  for (var i = 0; i < parts.length; i++){
+    if (!node || !node.children) return null;
+    node = node.children[parseInt(parts[i], 10)];
+  }
+  return node || null;
+}
+
+function surrenderRemoveAt(deck, path){
+  var parts = surrenderPathParts(path);
+  if (!parts.length) return false;
+  var parent = surrenderNodeAt(deck, parts.slice(0, -1).join("."));
+  var index = parseInt(parts[parts.length - 1], 10);
+  if (!parent || !parent.children || !parent.children[index]) return false;
+  parent.children.splice(index, 1);
+  return true;
+}
+
+function surrenderStateOf(el){
+  var deckEl = el.closest ? el.closest(".sdeck") : null;
+  if (!deckEl) return null;
+  var di = parseInt(deckEl.getAttribute("data-deck"), 10);
+  var deck = surrenderDecks[di];
+  if (!deck) return null;
+  var nodeEl = el.closest ? el.closest("[data-path]") : null;
+  var path = (nodeEl && nodeEl.hasAttribute("data-path"))
+    ? nodeEl.getAttribute("data-path") : "";
+  var node = surrenderNodeAt(deck, path);
+  return {deck: deck, di: di, node: node, path: path,
+          isLeaf: !!(node && node.node === "leaf")};
+}
+
+/* 卡牌自动补全：输入中文 → 查 /api/card_search → 弹出候选 */
+function surrenderCardInput(input){
+  var wrap = input.parentNode;
+  var menu = wrap.querySelector(".scard-menu");
+  var idEl = wrap.querySelector(".scond-id");
+  var state = surrenderStateOf(input);
+  var text = input.value.trim();
+  if (state && state.isLeaf){
+    /* 手打的名字也要进 state，否则不选候选就保存会丢这条条件 */
+    state.node.cards = text ? [text] : [];
+    state.node.cardId = "";
+  }
+  if (idEl){ idEl.textContent = ""; idEl.className = "scond-id"; }
+  dirtySurrender = true;
+
+  clearTimeout(_surrenderTimer);
+  if (!text){ menu.innerHTML = ""; menu.classList.remove("open"); return; }
+  menu.innerHTML = '<div class="scard-loading">查卡中…</div>';
+  menu.classList.add("open");
+  /* 嵌套后可能同时编辑两个叶子：用序号丢弃过期响应，别把候选贴错框 */
+  var seq = ++_surrenderSeq;
+  _surrenderTimer = setTimeout(function(){
+    if (seq !== _surrenderSeq) return;
+    get("/api/card_search?q=" + encodeURIComponent(text) + "&limit=8").then(function(r){
+      if (seq !== _surrenderSeq) return;
+      if (!menu.isConnected) return;
+      if (!r.ok){
+        menu.innerHTML = '<div class="scard-empty">' + (r.error || "查卡失败") + '</div>';
+        return;
+      }
+      if (!r.cards || !r.cards.length){
+        menu.innerHTML = '<div class="scard-empty">没找到这张卡，试试少打几个字</div>';
+        return;
+      }
+      menu.innerHTML = r.cards.map(function(card, i){
+        var extra = (card.class_zh || "") + (card.type_zh || "");
+        var more = card.ids.length > 1 ? "(+" + (card.ids.length - 1) + ")" : "";
+        return '<div class="scard-item' + (i === 0 ? " active" : "") + '" data-id="'
+          + card.id + '" data-name="' + card.name.replace(/"/g, "&quot;") + '">'
+          + '<span class="cname">' + card.name + ' <span class="cid">' + extra + '</span></span>'
+          + '<span class="cid">' + card.id + more + '</span></div>';
+      }).join("");
+      menu.dataset.active = "0";
+    });
+  }, 60);
+}
+
+function surrenderPickCard(item){
+  var menu = item.parentNode;
+  var wrap = menu.parentNode;
+  var input = wrap.querySelector('input[data-f="card"]');
+  var idEl = wrap.querySelector(".scond-id");
+  input.value = item.getAttribute("data-name");
+  if (idEl){
+    idEl.textContent = "→ " + item.getAttribute("data-id");
+    idEl.className = "scond-id hit";
+  }
+  var state = surrenderStateOf(input);
+  if (state && state.isLeaf){
+    state.node.cards = [item.getAttribute("data-name")];
+    state.node.cardId = item.getAttribute("data-id");
+  }
+  menu.classList.remove("open");
+  dirtySurrender = true;
+}
+
+function surrenderMenuMove(menu, delta){
+  var items = menu.querySelectorAll(".scard-item");
+  if (!items.length) return;
+  var active = parseInt(menu.dataset.active || "0", 10) + delta;
+  if (active < 0) active = items.length - 1;
+  if (active >= items.length) active = 0;
+  menu.dataset.active = String(active);
+  for (var i = 0; i < items.length; i++){
+    items[i].className = "scard-item" + (i === active ? " active" : "");
+  }
+  items[active].scrollIntoView({block:"nearest"});
+}
+
+$("surrenderDecks").addEventListener("input", function(event){
+  var target = event.target;
+  var field = target.getAttribute("data-f");
+  if (field === "card"){ surrenderCardInput(target); return; }
+  var state = surrenderStateOf(target);
+  if (!state) return;
+  if (field === "name"){
+    state.deck.name = target.value;
+    var title = target.closest(".sdeck").querySelector(".sdeck-title");
+    if (title){
+      title.textContent = (state.di + 1) + ". " + (target.value || "未命名卡组");
+    }
+    var summary = target.closest(".sdeck").querySelector(".sdeck-summary");
+    if (summary) summary.textContent = surrenderDeckSummary(state.deck);
+    dirtySurrender = true;
+    return;
+  }
+  if (!state.isLeaf) return;
+  if (field === "min" || field === "max"){
+    state.node[field] = target.value;
+    dirtySurrender = true;
+  }
+});
+
+$("surrenderDecks").addEventListener("change", function(event){
+  var target = event.target;
+  var field = target.getAttribute("data-f");
+  var state = surrenderStateOf(target);
+  if (!state) return;
+  if (field === "class"){
+    state.deck.heroClass = target.value;
+    dirtySurrender = true;
+    var summaryEl = target.closest(".sdeck").querySelector(".sdeck-summary");
+    if (summaryEl) summaryEl.textContent = surrenderDeckSummary(state.deck);
+    return;
+  }
+  if (!state.node) return;
+  if (field === "op"){
+    var kids = state.node.children || [];
+    if (target.value === "not" && kids.length > 1){
+      /* 后端「非」只认一个子节点：先包成一组，语义不变、条件不丢 */
+      state.node.children = [surrenderGroup("all", kids)];
+      toast("「非」只能包一个子项，已把原来的 " + kids.length + " 条自动包成一组", "warn");
+    }
+    state.node.op = target.value;
+    dirtySurrender = true;
+    renderSurrenderDecks();
+    return;
+  }
+  if (field === "kind" && state.isLeaf){
+    state.node.kind = target.value;
+    dirtySurrender = true;
+    renderSurrenderDecks();   /* 换类型后"回合区间"这一列要跟着变 */
+  }
+});
+
+$("surrenderDecks").addEventListener("click", function(event){
+  var item = event.target.closest(".scard-item");
+  if (item){ surrenderPickCard(item); return; }
+  var actEl = event.target.closest("[data-act]");
+  if (actEl){
+    var act = actEl.getAttribute("data-act");
+    var state = surrenderStateOf(actEl);
+    if (!state) return;
+    if (act === "toggle-deck"){
+      surrenderToggleDeck(state.deck);
+      return;
+    }
+    if (act === "del-deck"){
+      surrenderDecks.splice(state.di, 1);
+      renderSurrenderDecks();
+    } else if (act === "add-cond"){
+      if (!state.node || state.node.node !== "group") return;
+      state.node.children.push(surrenderLeaf());
+      renderSurrenderDecks();
+    } else if (act === "add-group"){
+      if (!state.node || state.node.node !== "group") return;
+      state.node.children.push(surrenderGroup("all", [surrenderLeaf()]));
+      renderSurrenderDecks();
+    } else if (act === "del-cond" || act === "del-group"){
+      surrenderRemoveAt(state.deck, state.path);
+      renderSurrenderDecks();
+    }
+    dirtySurrender = true;
+    return;
+  }
+  /* 点头部的空白处（不是按钮/输入框）也能收起 */
+  var head = event.target.closest ? event.target.closest(".sdeck-head") : null;
+  if (head && !event.target.closest("input,select,button,textarea")){
+    var found = surrenderStateOf(head);
+    if (found && found.deck) surrenderToggleDeck(found.deck);
+  }
+});
+
+$("surrenderDecks").addEventListener("keydown", function(event){
+  var target = event.target;
+  if (target.getAttribute("data-f") !== "card") return;
+  var menu = target.parentNode.querySelector(".scard-menu");
+  if (!menu.classList.contains("open")) return;
+  if (event.key === "ArrowDown"){ event.preventDefault(); surrenderMenuMove(menu, 1); }
+  else if (event.key === "ArrowUp"){ event.preventDefault(); surrenderMenuMove(menu, -1); }
+  else if (event.key === "Enter"){
+    event.preventDefault();
+    var item = menu.querySelector(".scard-item.active") || menu.querySelector(".scard-item");
+    if (item) surrenderPickCard(item);
+  } else if (event.key === "Escape"){
+    menu.classList.remove("open");
+  }
+});
+
+document.addEventListener("click", function(event){
+  if (!event.target.closest(".scard-wrap")){
+    var menus = document.querySelectorAll(".scard-menu.open");
+    for (var i = 0; i < menus.length; i++) menus[i].classList.remove("open");
+  }
+});
+
+function surrenderCollectLeaf(node){
+  if (node.unsupported) return node.raw || null;
+  var type = surrenderTypeOf(node.kind);
+  var cards = (node.cards || []).map(function(name){
+    return String(name).trim();
+  }).filter(function(name){ return !!name; });
+  if (!cards.length) return null;
+  var leaf = {type: type.type, side: type.side,
+              card: cards.length === 1 ? cards[0] : cards};
+  if (type.zone) leaf.zone = type.zone;
+  /* within 只对事件类条件成立；给「当前在场」填回合会被后端直接拒绝 */
+  if (SURRENDER_EVENT_TYPES.indexOf(type.type) >= 0
+      && (node.min !== "" || node.max !== "")){
+    leaf.within = {field: (node.extra && node.extra.within_field) || "round"};
+    if (node.min !== "") leaf.within.min = parseInt(node.min, 10);
+    if (node.max !== "") leaf.within.max = parseInt(node.max, 10);
+  }
+  return leaf;
+}
+
+function surrenderCollectNode(node){
+  if (!node) return null;
+  if (node.node === "leaf") return surrenderCollectLeaf(node);
+  var kids = (node.children || []).map(surrenderCollectNode)
+    .filter(function(child){ return child !== null; });
+  if (!kids.length) return null;
+  if (node.op === "not"){
+    return {not: kids.length === 1 ? kids[0] : {all: kids}};
+  }
+  var out = {};
+  out[node.op === "any" ? "any" : "all"] = kids;
+  return out;
+}
+
+function surrenderCollectConfig(){
+  var decks = surrenderDecks.map(function(deck, index){
+    var when = surrenderCollectNode(deck.when);
+    if (!when) when = {all: []};
+    else if (!when.all && !when.any && !when.not) when = {all: [when]};
+    var extra = deck.extra || {};
+    return {id: deck.id || ("deck" + (index + 1)),
+            name: deck.name || ("卡组" + (index + 1)),
+            enabled: extra.enabled !== false,
+            class: deck.heroClass || "",
+            action: extra.action || "concede",
+            when: when};
+  });
+  return {enabled: $("chkSurrender").checked, aliases: surrenderAliases, decks: decks};
+}
+
+function saveSurrender(confirmFire){
+  post("/api/surrender_rules", {config: surrenderCollectConfig(), confirm: !!confirmFire})
+    .then(function(r){
+      if (r.needs_confirm){
+        var hitName = (r.hit && r.hit.name) ? r.hit.name : "某套卡组";
+        if (confirm("当前这一局会立刻投降（命中「" + hitName + "」）。\n\n确认保存并立即生效？")){
+          saveSurrender(true);
+        }
+        return;
+      }
+      if (!r.ok){
+        toast(r.error || "保存失败", "error");
+        if (r.errors && r.errors.length){
+          toast(r.errors[0].path + "：" + r.errors[0].message, "error");
+        }
+        return;
+      }
+      toast(r.message || "已保存", "ok");
+      if (r.corrected && r.corrected.length){
+        toast("卡名已纠正：" + r.corrected[0].from + " → " + r.corrected[0].to, "warn");
+      }
+      if (r.config) surrenderLoadConfig(r.config);
+      dirtySurrender = false;
+      surrenderLoaded = true;
+    });
+}
+
+$("btnAddSurrenderDeck").addEventListener("click", function(){
+  surrenderDecks.push(surrenderNewDeck());
+  renderSurrenderDecks();
+  dirtySurrender = true;
+});
+
+$("chkSurrender").addEventListener("change", function(){ dirtySurrender = true; });
+
+$("btnSaveSurrender").addEventListener("click", function(){ saveSurrender(false); });
+
+$("btnToggleSurrenderJson").addEventListener("click", function(){
+  var wrap = $("surrenderJsonWrap");
+  var show = wrap.style.display === "none";
+  wrap.style.display = show ? "block" : "none";
+  if (show){
+    $("surrenderJson").value = JSON.stringify(surrenderCollectConfig(), null, 2);
+  }
+});
+
+$("btnApplySurrenderJson").addEventListener("click", function(){
+  var text = $("surrenderJson").value;
+  var parsed;
+  try { parsed = JSON.parse(text); }
+  catch (e){ toast("JSON 格式错误：" + e.message, "error"); return; }
+  surrenderLoadConfig(parsed);
+  dirtySurrender = true;
+  toast("已载入到表单，记得点保存", "ok");
+});
+
+/* 条件树 → 带 ✓/✗ 的彩色文本（保留「且/或/非」结构） */
+function surrenderTreeHtml(node){
+  if (!node) return "";
+  var cls = node.ok ? "ok" : "no";
+  if (!node.children || !node.children.length){
+    return '<span class="' + cls + '">' + (node.ok ? "✓ " : "✗ ")
+      + surrenderEsc(node.text || "") + '</span>';
+  }
+  var inner = node.children.map(surrenderTreeHtml);
+  if (node.op === "not"){
+    return '<span class="' + cls + '">非 (' + inner.join("") + ')</span>';
+  }
+  var joiner = node.op === "any" ? " 或 " : " 且 ";
+  return '<span class="' + cls + '">(' + inner.join(joiner) + ')</span>';
+}
+
+function renderSurrenderStatus(status){
+  var el = $("surrenderStatus");
+  var st = (status && status.surrenders) || {};
+  if (status && status.auto_surrender && !surrenderLoaded){
+    surrenderLoadConfig(status.auto_surrender);
+    surrenderLoaded = true;
+  } else if (status && status.auto_surrender && !dirtySurrender){
+    $("chkSurrender").checked = !!status.auto_surrender.enabled;
+  }
+  _surrenderStatusDecks = st.decks || [];
+  if (surrenderDecks.length) renderSurrenderHits();
+  if (!_surrenderStatusDecks.length){
+    el.innerHTML = '<span class="sd">' + (st.message || st.error || "状态：暂无启用的卡组规则。") + '</span>';
+    return;
+  }
+  var cls = st.opponent_class ? (CLASS_ZH[st.opponent_class] || st.opponent_class) : "未知";
+  var head = "对方：" + cls + " · 第 " + (st.round || 0) + " 回合"
+    + (st.triggered ? ' · <span class="fire">已触发投降</span>' : "");
+  var rows = _surrenderStatusDecks.map(function(deck){
+    var body;
+    if (deck.tree){
+      body = surrenderTreeHtml(deck.tree);
+    } else {
+      body = (deck.checks || []).map(function(check){
+        return '<span class="' + (check.ok ? "ok" : "no") + '">'
+          + (check.ok ? "✓ " : "✗ ") + surrenderEsc(check.text) + '</span>';
+      }).join("　");
+    }
+    var prefix = (deck.matched ? "✅ " : "· ") + surrenderEsc(deck.name)
+      + (deck.matched ? "" : "（" + deck.done + "/" + deck.total + "）");
+    return '<span class="sd">' + prefix + (body ? "　" + body : "") + '</span>';
+  }).join("");
+  el.innerHTML = '<span>' + head + '</span>' + rows;
+}
+
+/* ---------- 启动 ---------- */
+refreshStatus();
+refreshLogs();
+refreshClock();
+setInterval(refreshStatus, 1000);
+setInterval(refreshLogs, 1500);
+setInterval(refreshClock, 1000);
+</script>
+</body>
+</html>
