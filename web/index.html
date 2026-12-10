@@ -817,6 +817,7 @@ function automationRunning(status){
 function render(s){
   lastStatus = s;
   $("deepseekCredentialHint").hidden = s.strategy?.credential_configured !== false;
+  $("decisionTitle").textContent = s.strategy?.key === "local_jev" ? "本地 Jev · Qwen3.5-2B" : "DeepSeek";
   var running = automationRunning(s);
   if (!running) hideSpeech();
   var busy = running || !!s.starting;
@@ -1093,7 +1094,7 @@ function hideSpeech(){
 
 function recordDecision(line){
   if (!automationRunning(lastStatus)) return;
-  var match = String(line.msg || "").match(/^\s*(?:\[SYS\]\s*)?DeepSeek\s+(?:#\d+|换牌|发现|选牌)\s+(.+)$/);
+  var match = String(line.msg || "").match(/^\s*(?:\[SYS\]\s*)?(?:DeepSeek|本地 Jev)\s+(?:#\d+|换牌|发现|选牌)\s+(.+)$/);
   if (!match) return;
   clearTimeout(decisionTimer);
   $("petIdle").hidden = true;

@@ -192,6 +192,7 @@ from config import (
     HOST,
     BASE_PORT,
     LOG_BUFFER_SIZE,
+    STRATEGY_LOCAL_JEV,
     _DEPRECATED_DELAY_KEYS,
     _USER_DELAY_KEYS,
     RecommendationConfig,
@@ -1149,10 +1150,10 @@ def _reset_score(fsm):
 
 def _start_automation(reset_stats: bool = True):
     """启动自动化；reset_stats=False 表示浮窗「恢复」续跑，保留已有战绩。"""
-    from hslegend.adapters.legacy.deepseek_planner import MISSING_CREDENTIAL_MESSAGE, has_api_key
+    from hslegend.adapters.legacy.deepseek_planner import decision_start_error
 
-    if not has_api_key():
-        return False, MISSING_CREDENTIAL_MESSAGE
+    if error := decision_start_error():
+        return False, error
     # 函数入口先通知常驻「马上要（重新）启动」：让暂停期间累积的日志年龄在
     # settle_seconds 宽限期内不参与卡死判定（否则手动开始后第一次 poll 就被
     # 当成日志卡死并触发恢复/装配，和用户抢鼠标）。
@@ -2070,7 +2071,7 @@ def api_save_delays(body):
 
 
 def api_start(body: dict):
-    from hslegend.adapters.legacy.deepseek_planner import MISSING_CREDENTIAL_MESSAGE, has_api_key
+    from hslegend.adapters.legacy.deepseek_planner import decision_start_error
 
     body = body or {}
     # 浮窗「恢复」续跑：keep_score=True 时保留已累计战绩（场数/胜场/认输数），
@@ -2096,8 +2097,8 @@ def api_start(body: dict):
             return {"ok": False, "error": "请先填写炉石日志目录。"}
         if not os.path.isdir(log_root):
             return {"ok": False, "error": f"日志目录不存在：{log_root}"}
-        if not has_api_key():
-            return {"ok": False, "error": MISSING_CREDENTIAL_MESSAGE}
+        if error := decision_start_error():
+            return {"ok": False, "error": error}
         # 手动开始会取消尚未开始的定时计划（常驻内部启动除外，见 keep_schedule）
         if not keep_schedule:
             CTRL.schedule = {"start": None, "end": None}
@@ -5813,7 +5814,7 @@ def status_snapshot():
 
     strategy_key = strategy_setting()
     strategy_info = {"key": strategy_key, "label": strategy_label(),
-                     "credential_configured": has_api_key()}
+                     "credential_configured": None if strategy_key == STRATEGY_LOCAL_JEV else has_api_key()}
     # 浮窗是否真的开着：网页用它同步「🪟 日志浮窗（开/关）」按钮文字，
     # 也能解释「为什么大按钮回到了开始运行」。
     try:

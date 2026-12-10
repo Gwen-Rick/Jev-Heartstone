@@ -212,7 +212,7 @@ def initialize_recommendation_automation():
         draw_extra_delay_per_card=recommendation_config.draw_extra_delay_per_card_seconds,
         post_action_pause=_human_like_post_action_pause,
         stopped=shutdown_event.is_set,
-        planner=DeepSeekStrategyPlanner(),
+        planner=DeepSeekStrategyPlanner(stopped=shutdown_event.is_set),
     )
     print(f"[SYS] 本局算法：{current_strategy_label()}")
 
@@ -1835,7 +1835,7 @@ def _player_turn_ready(snapshot) -> bool:
             f"每 {interval:g}s 复查一次。")
         return False
     player_turn_ready_key = probe_key
-    manual_controller.output("[SYS] 已检测到「结束回合」，开始本轮 DeepSeek 决策。")
+    manual_controller.output(f"[SYS] 已检测到「结束回合」，开始本轮决策（{current_strategy_label()}）。")
     return True
 
 
@@ -2200,7 +2200,7 @@ def _handle_automation_flow_result(result, choice_panel_open=False) -> None:
         if result.diagnostics == "discover_choice_still_open":
             message = "发现选择仍在，准备重新点击。"
         elif result.diagnostics == "no_deepseek_action":
-            message = "等待可执行的 DeepSeek 决定。"
+            message = "等待模型返回可执行的决定。"
         else:
             message = (
                 "当前推荐暂不可执行，继续重试："

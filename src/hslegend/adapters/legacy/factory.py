@@ -181,15 +181,15 @@ def build_native_ports(
     runtime = runtime or _load_legacy_runtime(legacy_root)
     from .deepseek_planner import (
         DecisionUnavailable, DeepSeekMulliganPlanner, DeepSeekStrategyPlanner,
-        MISSING_CREDENTIAL_MESSAGE, has_api_key,
+        decision_start_error,
     )
     from .lobby import AuthoritativeLobbyStateAdapter
     from .powerlog import LegacyLogStateSnapshotMapper, LegacyPowerLogPump
     from hslegend.adapters.lobby import LegacyLobbyStateAdapter
     from hslegend.adapters.powerlog import PowerLogGameStateAdapter
 
-    if not has_api_key():
-        raise DecisionUnavailable(MISSING_CREDENTIAL_MESSAGE)
+    if error := decision_start_error():
+        raise DecisionUnavailable(error)
 
     paths = legacy_paths(runtime.config)
     config_repository = JsonConfigRepository(paths.config_path)
@@ -219,7 +219,7 @@ def build_native_ports(
 
     mulligan = DeepSeekMulliganPlanner(stopped=stop_token.is_cancelled)
     decision = NativeDecisionSource(lambda: pump.state, runtime.StrategyState,
-                                    DeepSeekStrategyPlanner(), mulligan.choose,
+                                    DeepSeekStrategyPlanner(stopped=stop_token.is_cancelled), mulligan.choose,
                                     stop_token.is_cancelled)
 
     def card_type(card_id: str) -> str | None:

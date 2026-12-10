@@ -1,4 +1,4 @@
-"""Choose one existing Hearthstone action using a training-free DeepSeek prompt."""
+"""Choose and validate an existing Hearthstone action with the configured model."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from time import monotonic
 
 import requests
 
+from config import STRATEGY_LOCAL_JEV, strategy_setting
 from hslegend.adapters.cards import default_card_semantics
 from hslegend.application.runtime import RecommendationUnavailable
 from hslegend.domain import ActionKind
@@ -27,6 +28,7 @@ from search.search import (
 from src.flow.mulligan_flow import clickable_starting_count, opening_hand_identity
 from src.game_state.choose_one import card_text
 
+from . import local_jev
 from .recommendation import ordered_board
 
 
@@ -36,6 +38,7 @@ DECISION_RETRY_SECONDS = 4
 ATTACK_TARGETS = (*range(8, 15), 16)
 CREDENTIAL_TARGET = "HSLegendArriver/DeepSeek"
 MISSING_CREDENTIAL_MESSAGE = "请先在桌宠设置中保存 DeepSeek API 密钥。也可以使用 Windows 凭据管理器或 DEEPSEEK_API_KEY。"
+LOCAL_JEV_UNAVAILABLE = "本地 Jev 模型服务尚未就绪。请通过本地 2B 模式的启动脚本启动。"
 SYSTEM_PROMPT = (
     "你是炉石传说对战操作决策器。根据 JSON 中的可见场面和合法候选，选一个此刻最有利于取胜的动作。"
     "先算本回合能否斩杀，再看对手下回合的伤害、随从交换、费用和动作顺序。"
@@ -133,6 +136,33 @@ def _configured_key():
 
 def has_api_key():
     return bool(_configured_key())
+
+
+def decision_start_error():
+    if strategy_setting() == STRATEGY_LOCAL_JEV:
+        return None if local_jev.server_ready() else LOCAL_JEV_UNAVAILABLE
+    return None if has_api_key() else MISSING_CREDENTIAL_MESSAGE
+
+
+def _model_label():
+    return "本地 Jev" if strategy_setting() == STRATEGY_LOCAL_JEV else "DeepSeek"
+
+
+def _model_choice(system_prompt, stopped=None):
+    if strategy_setting() != STRATEGY_LOCAL_JEV:
+        return DeepSeekClient(system_prompt=system_prompt).choose
+    # The cloud prompt ends with a generation constraint. The scoring backend
+    # supplies its own numbered options and fixed assistant prefix.
+    scorer = local_jev.LocalJevClient(system_prompt.partition("只输出")[0], stopped=stopped)
+
+    def choose(decision):
+        try:
+            probabilities = scorer.probabilities(decision)
+        except local_jev.LocalJevError as exc:
+            raise DecisionUnavailable(str(exc)) from None
+        return max(probabilities, key=probabilities.__getitem__)
+
+    return choose
 
 
 class DeepSeekClient:
@@ -240,7 +270,8 @@ def mulligan_instruction(slots, separator="\n"):
 
 class DeepSeekMulliganPlanner:
     def __init__(self, choose=None, *, stopped=None):
-        self._choose = choose if choose is not None else DeepSeekClient(system_prompt=MULLIGAN_PROMPT).choose
+        self._choose = choose if choose is not None else _model_choice(MULLIGAN_PROMPT, stopped)
+        self._model_label = _model_label()
         self._stopped = stopped or (lambda: False)
         self._lock = Lock()
         self._game = None
@@ -268,7 +299,7 @@ class DeepSeekMulliganPlanner:
                 self._retry_after = 0.0
             if hand not in self._decisions:
                 if monotonic() < self._retry_after:
-                    raise DecisionUnavailable("等待 DeepSeek 换牌重试")
+                    raise DecisionUnavailable(f"等待 {self._model_label} 换牌重试")
                 try:
                     self._decisions[hand] = self._decide(state, slot_count)
                 except DecisionUnavailable:
@@ -298,14 +329,14 @@ class DeepSeekMulliganPlanner:
         return subsets[_selected_id(self._choose, request, subsets)]
 
     def publish(self, state, selected):
-        """Publish an accepted cloud recommendation once per opening hand."""
+        """Publish an accepted recommendation once per opening hand."""
         identity = opening_hand_identity(state)
         game, hand = identity[:2], identity[2]
         with self._lock:
             if (game == self._game and not self._stopped() and hand not in self._published
                     and self._decisions.get(hand) == selected):
                 self._published.add(hand)
-                print(f"[SYS] DeepSeek 换牌 {mulligan_instruction(selected, separator='、')}")
+                print(f"[SYS] {self._model_label} 换牌 {mulligan_instruction(selected, separator='、')}")
 
 
 def _scene(state, friendly_board, enemy_board):
@@ -391,10 +422,11 @@ def _with_logged_targets(state, actions, friendly_board, enemy_board):
 
 
 class DeepSeekStrategyPlanner:
-    def __init__(self, choose=None, *, choose_discover=None):
-        self._choose = choose if choose is not None else DeepSeekClient().choose
+    def __init__(self, choose=None, *, choose_discover=None, stopped=None):
+        self._choose = choose if choose is not None else _model_choice(SYSTEM_PROMPT, stopped)
         self._choose_discover = (choose_discover if choose_discover is not None
-                                 else DeepSeekClient(system_prompt=DISCOVER_PROMPT).choose)
+                                 else _model_choice(DISCOVER_PROMPT, stopped))
+        self._model_label = _model_label()
         self._discover_panel = None
         self._discover_pick = None
         self._retry_after = 0.0
@@ -496,7 +528,7 @@ class DeepSeekStrategyPlanner:
             slot = selected.source.index
             name = self._choice_card(catalog, card_ids[slot - 1]).get("name") or card_ids[slot - 1]
             text = "发现" if _DISCOVER_TEXT.search(source_text) else "选牌"
-            self._execution_message = proposed, f"[SYS] DeepSeek {text} 选择第{slot}张「{name}」"
+            self._execution_message = proposed, f"[SYS] {self._model_label} {text} 选择第{slot}张「{name}」"
         return [proposed], None
 
     @staticmethod
@@ -511,7 +543,7 @@ class DeepSeekStrategyPlanner:
             return _selected_id(choose, request, candidates)
         except DecisionUnavailable as exc:
             self._retry_after = monotonic() + DECISION_RETRY_SECONDS
-            print(f"[SYS] DeepSeek 决策暂不可用（{exc}），等待重试。")
+            print(f"[SYS] {self._model_label} 决策暂不可用（{exc}），等待重试。")
             return None
 
     def plan(self, state, cost, stopped=None):
@@ -575,8 +607,8 @@ class DeepSeekStrategyPlanner:
         proposed = to_proposed(state, selected)
         instruction = _instruction(selected)
         if from_model:
-            print(f"[SYS] DeepSeek 候选 #{picked} {instruction}")
-            self._execution_message = proposed, f"[SYS] DeepSeek #{picked} {instruction}"
+            print(f"[SYS] {self._model_label} 候选 #{picked} {instruction}")
+            self._execution_message = proposed, f"[SYS] {self._model_label} #{picked} {instruction}"
         else:
             print(f"[SYS] 单一候选：{instruction}")
         return [proposed], None

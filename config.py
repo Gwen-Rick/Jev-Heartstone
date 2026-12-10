@@ -421,20 +421,25 @@ def resident_settings() -> dict:
 
 # ---------------------------------------------------------------- 对局决策
 STRATEGY_DEEPSEEK = "deepseek"
+STRATEGY_LOCAL_JEV = "local_jev"
 DEFAULT_STRATEGY = STRATEGY_DEEPSEEK
 
 
 def strategy_choices() -> dict:
+    if strategy_setting() == STRATEGY_LOCAL_JEV:
+        return {STRATEGY_LOCAL_JEV: "本地 Jev · Qwen3.5-2B"}
     return {STRATEGY_DEEPSEEK: "DeepSeek Jev 模式"}
 
 
 def strategy_setting() -> str:
-    """Existing configurations all use the current game planner."""
+    """Choose the explicitly requested backend for this launch."""
+    if (_env("HS_DECISION_BACKEND") or "").strip().lower() == STRATEGY_LOCAL_JEV:
+        return STRATEGY_LOCAL_JEV
     return DEFAULT_STRATEGY
 
 
 def strategy_label() -> str:
-    return strategy_choices()[DEFAULT_STRATEGY]
+    return strategy_choices()[strategy_setting()]
 
 
 def human_like_settings() -> dict:

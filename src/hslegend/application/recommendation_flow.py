@@ -181,7 +181,7 @@ class RecommendationFlow:
         return state, revision
 
     def run_player_turn_step(self, allowed_action_kinds=None):
-        """用最新对局状态向 DeepSeek 取下一步，校验后执行。"""
+        """用最新对局状态向模型取下一步，校验后执行。"""
         try:
             if self.stopped():
                 return FlowStepResult(FlowStepStatus.OBSERVE, "stopped")
@@ -256,7 +256,7 @@ class RecommendationFlow:
                     FlowStepStatus.OBSERVE, "awaiting_action_confirmation")
         if allowed_action_kinds is None and self.clock() < self._board_ready_at:
             return FlowStepResult(FlowStepStatus.OBSERVE, "board_reflow")
-        # 向 DeepSeek 提供本回合失败的动作和已经预备的手牌。
+        # 向模型提供本回合失败的动作和已经预备的手牌。
         try:
             state.blocked_action_keys = set(self._blocked_local_actions)
             state.prepared_entity_ids = set(self._prepared_entity_ids)
@@ -272,7 +272,7 @@ class RecommendationFlow:
                 stopped=self.stopped)
         except Exception as exc:
             self._announce(
-                f"[SYS] DeepSeek 决策失败：{type(exc).__name__}: {exc}")
+                f"[SYS] 模型决策失败：{type(exc).__name__}: {exc}")
             return self._retry("deepseek_failed")
         if not actions:
             return self._retry("no_deepseek_action")

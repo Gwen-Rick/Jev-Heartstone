@@ -19,7 +19,7 @@ from pet_speech import BUBBLE_GAP, SpeechStack, bubble_surface, stack_positions
 from version import NAME as APP_NAME
 
 
-_DECISION = re.compile(r"^\s*(?:\[SYS\]\s*)?DeepSeek\s+(?:#\d+|换牌|发现|选牌)\s+(\S.*)$")
+_DECISION = re.compile(r"^\s*(?:\[SYS\]\s*)?(?:DeepSeek|本地 Jev)\s+(?:#\d+|换牌|发现|选牌)\s+(\S.*)$")
 _KEY_COLOR = "#ff00ff"
 _FONT = "Microsoft YaHei UI"
 _ART_DIR = Path(__file__).resolve().parent / "web"
@@ -408,7 +408,7 @@ class DesktopPet:
         ttk.Button(panel, text="浏览…", command=browse).grid(row=3, column=1, padx=(8, 0),
                                                             pady=(4, 16))
         ttk.Separator(panel).grid(row=4, column=0, columnspan=2, sticky="ew", pady=(0, 12))
-        ttk.Label(panel, text="DeepSeek API 密钥").grid(row=5, column=0, sticky="w")
+        ttk.Label(panel, text="云端 DeepSeek API 密钥").grid(row=5, column=0, sticky="w")
         key_entry = ttk.Entry(panel, textvariable=api_key, width=45, show="•")
         key_entry.grid(row=6, column=0, sticky="ew", pady=(4, 3))
         key_entry.bind("<Return>", save_key)
